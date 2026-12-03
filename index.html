@@ -4,9 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chandrawati Hospital | Paediatric, Maternity & General Care</title>
-    
-    <!-- Brevo transactional email (replaces EmailJS) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Security: the page may only talk to the booking-edge Worker and load the
+         fonts / icons / images / map listed here. GitHub Pages cannot send HTTP
+         security headers, so this policy is declared in the page. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://images.pexels.com https://maps.google.com https://*.googleapis.com https://*.gstatic.com; connect-src https://chandrawati-email.drritikchandra.workers.dev; frame-src https://maps.google.com https://www.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">  <!-- Font Awesome 6.4.0, self-hosted (no third-party script/CSS host) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/jpeg" href="hospital-logo.jpg">
@@ -2319,6 +2322,7 @@
                 animation: none !important;
             }
         }
+            .portal-logout-btn:hover { background:#dc2626 !important; color:#fff !important; }
     </style>
 </head>
 <body>
@@ -2343,17 +2347,17 @@
             </div>
         </a>
 
-        <i class="fas fa-bars menu-toggle" onclick="toggleMenu(event)" aria-label="Menu"></i>
+        <i class="fas fa-bars menu-toggle" data-act='[["toggleMenu",["$event"]]]' aria-label="Menu"></i>
 
         <div class="nav-links" id="navLinks">
-            <a href="#treatments" onclick="closeMenu()">Specialities</a>
-            <a href="#facilities" onclick="closeMenu()">Facilities</a>
-            <a href="#doctors" onclick="closeMenu()">Doctors</a>
-            <a href="#info" onclick="closeMenu()">Parent Guide</a>
-            <a href="#trackers" onclick="closeMenu()">Trackers</a>
-            <a href="#blogs" onclick="closeMenu()">Insights</a>
-            <a onclick="openModal('modal-iap-schedule'); closeMenu();" style="cursor:pointer;"><i class="fas fa-syringe"></i> Vaccines</a>
-            <button onclick="openPatientPortal(); closeMenu();" class="btn-nav-appoint"> Book Appointment</button>
+            <a href="#treatments" data-act='[["closeMenu",[]]]'>Specialities</a>
+            <a href="#facilities" data-act='[["closeMenu",[]]]'>Facilities</a>
+            <a href="#doctors" data-act='[["closeMenu",[]]]'>Doctors</a>
+            <a href="#info" data-act='[["closeMenu",[]]]'>Parent Guide</a>
+            <a href="#trackers" data-act='[["closeMenu",[]]]'>Trackers</a>
+            <a href="#blogs" data-act='[["closeMenu",[]]]'>Insights</a>
+            <a data-act='[["openModal",["modal-iap-schedule"]],["closeMenu",[]]]' style="cursor:pointer;"><i class="fas fa-syringe"></i> Vaccines</a>
+            <button data-act='[["openPatientPortal",[]],["closeMenu",[]]]' class="btn-nav-appoint"> Book Appointment</button>
         </div>
     </nav>
 
@@ -2369,7 +2373,7 @@
                     Expert Paediatric, Neonatal, Obstetric, Gynaecological, and General Medicine care — delivered with clinical precision and compassionate intent.
                 </p>
                 <div class="hero-cta-group">
-                    <button onclick="openPatientPortal()" class="btn-primary">
+                    <button data-act='[["openPatientPortal",[]]]' class="btn-primary">
                         <i class="fas fa-calendar-check"></i> Book an Appointment
                     </button>
                     <a href="#treatments" class="btn-outline-white">
@@ -2544,21 +2548,21 @@
     <!-- =================== DEPARTMENTS STRIP =================== -->
     <div class="depts-strip">
         <div class="depts-inner">
-            <div class="dept-pill" onclick="document.getElementById('treatments').scrollIntoView({behavior:'smooth'})">
+            <div class="dept-pill" data-act='[["__scroll",["treatments"]]]'>
                 <div class="dept-icon-wrap dept-icon-teal"><i class="fas fa-baby"></i></div>
                 <div>
                     <div class="dept-name">Paediatrics &amp; NICU</div>
                     <div class="dept-sub">Newborns to Adolescents</div>
                 </div>
             </div>
-            <div class="dept-pill" onclick="document.getElementById('treatments').scrollIntoView({behavior:'smooth'})">
+            <div class="dept-pill" data-act='[["__scroll",["treatments"]]]'>
                 <div class="dept-icon-wrap dept-icon-gold"><i class="fas fa-heart"></i></div>
                 <div>
                     <div class="dept-name">Obstetrics &amp; Gynaecology</div>
                     <div class="dept-sub">Maternity &amp; Women's Health</div>
                 </div>
             </div>
-            <div class="dept-pill" onclick="document.getElementById('treatments').scrollIntoView({behavior:'smooth'})">
+            <div class="dept-pill" data-act='[["__scroll",["treatments"]]]'>
                 <div class="dept-icon-wrap dept-icon-rose"><i class="fas fa-stethoscope"></i></div>
                 <div>
                     <div class="dept-name">General Medicine</div>
@@ -2856,7 +2860,7 @@
                 <div class="divider-line"></div>
             </div>
             <div class="guide-grid">
-                <div class="guide-card" onclick="openModal('modal-vaccine')">
+                <div class="guide-card" data-act='[["openModal",["modal-vaccine"]]]'>
                     <img loading="lazy" src="https://images.pexels.com/photos/6074929/pexels-photo-6074929.jpeg?auto=compress&cs=tinysrgb&w=700" class="guide-img" alt="Vaccination">
                     <div class="guide-body">
                         <div class="guide-tag">Immunisation</div>
@@ -2865,7 +2869,7 @@
 </div>
                     </div>
                 </div>
-                <div class="guide-card" onclick="openModal('modal-nutrition')">
+                <div class="guide-card" data-act='[["openModal",["modal-nutrition"]]]'>
                     <img loading="lazy" src="https://images.pexels.com/photos/5966434/pexels-photo-5966434.jpeg?auto=compress&cs=tinysrgb&w=600" class="guide-img" alt="Nutrition">
                     <div class="guide-body">
                         <div class="guide-tag">Nutrition</div>
@@ -2873,7 +2877,7 @@
                         <div class="guide-arrow">Read Guide <i class="fas fa-arrow-right"></i></div>
                     </div>
                 </div>
-                <div class="guide-card" onclick="openModal('modal-screen')">
+                <div class="guide-card" data-act='[["openModal",["modal-screen"]]]'>
                     <img loading="lazy" src="https://images.pexels.com/photos/4145077/pexels-photo-4145077.jpeg?auto=compress&cs=tinysrgb&w=600" class="guide-img" alt="Screen Time">
                     <div class="guide-body">
                         <div class="guide-tag">Child Development</div>
@@ -2881,7 +2885,7 @@
                         <div class="guide-arrow">Read Guide <i class="fas fa-arrow-right"></i></div>
                     </div>
                 </div>
-                <div class="guide-card" onclick="openModal('modal-breastfeeding')">
+                <div class="guide-card" data-act='[["openModal",["modal-breastfeeding"]]]'>
                     <img loading="lazy" src="https://images.pexels.com/photos/3279208/pexels-photo-3279208.jpeg?auto=compress&cs=tinysrgb&w=600" class="guide-img" alt="Breastfeeding">
                     <div class="guide-body">
                         <div class="guide-tag">Neonatal</div>
@@ -2889,7 +2893,7 @@
                         <div class="guide-arrow">Read Guide <i class="fas fa-arrow-right"></i></div>
                     </div>
                 </div>
-                <div class="guide-card" onclick="openModal('modal-complementary')">
+                <div class="guide-card" data-act='[["openModal",["modal-complementary"]]]'>
                     <img loading="lazy" src="https://images.pexels.com/photos/5083236/pexels-photo-5083236.jpeg?auto=compress&cs=tinysrgb&w=600" class="guide-img" alt="Complementary Feeding">
                     <div class="guide-body">
                         <div class="guide-tag">Infant Feeding</div>
@@ -2918,12 +2922,12 @@
                 <div class="tracker-sublabel">Select your baby's age to review expected milestones and care points.</div>
                 <div class="tracker-panel">
                     <div class="tracker-tabs-row" id="baby-tracker-container">
-                        <button class="tab-btn active" onclick="openTab(event, 'm1', 'baby-tracker-container')">1 Month</button>
-                        <button class="tab-btn" onclick="openTab(event, 'm2', 'baby-tracker-container')">2 Months</button>
-                        <button class="tab-btn" onclick="openTab(event, 'm4', 'baby-tracker-container')">4 Months</button>
-                        <button class="tab-btn" onclick="openTab(event, 'm6', 'baby-tracker-container')">6 Months</button>
-                        <button class="tab-btn" onclick="openTab(event, 'm9', 'baby-tracker-container')">9 Months</button>
-                        <button class="tab-btn" onclick="openTab(event, 'm12', 'baby-tracker-container')">12 Months</button>
+                        <button class="tab-btn active" data-act='[["openTab",["$event","m1","baby-tracker-container"]]]'>1 Month</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","m2","baby-tracker-container"]]]'>2 Months</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","m4","baby-tracker-container"]]]'>4 Months</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","m6","baby-tracker-container"]]]'>6 Months</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","m9","baby-tracker-container"]]]'>9 Months</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","m12","baby-tracker-container"]]]'>12 Months</button>
                     </div>
                     <div id="m1" class="tracker-content active">
                         <h3>1 Month</h3>
@@ -2980,11 +2984,11 @@
                 <div class="tracker-sublabel">Track fetal development and maternal changes trimester by trimester.</div>
                 <div class="tracker-panel">
                     <div class="tracker-tabs-row" id="preg-tracker-container">
-                        <button class="tab-btn active" onclick="openTab(event, 'p2', 'preg-tracker-container')">Month 2</button>
-                        <button class="tab-btn" onclick="openTab(event, 'p4', 'preg-tracker-container')">Month 4</button>
-                        <button class="tab-btn" onclick="openTab(event, 'p6', 'preg-tracker-container')">Month 6</button>
-                        <button class="tab-btn" onclick="openTab(event, 'p8', 'preg-tracker-container')">Month 8</button>
-                        <button class="tab-btn" onclick="openTab(event, 'p9', 'preg-tracker-container')">Month 9</button>
+                        <button class="tab-btn active" data-act='[["openTab",["$event","p2","preg-tracker-container"]]]'>Month 2</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","p4","preg-tracker-container"]]]'>Month 4</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","p6","preg-tracker-container"]]]'>Month 6</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","p8","preg-tracker-container"]]]'>Month 8</button>
+                        <button class="tab-btn" data-act='[["openTab",["$event","p9","preg-tracker-container"]]]'>Month 9</button>
                     </div>
                     <div id="p2" class="tracker-content active">
                         <h3>Month 2 (Weeks 5–8)</h3>
@@ -3048,7 +3052,7 @@
     <div class="cta-section">
         <h2>Skip the Queue. Book Online.</h2>
         <p>Register in our Patient Portal to book OPD appointments, receive your confirmed token number, and access your complete visit history — securely.</p>
-        <button onclick="openPatientPortal()" class="btn-primary" style="font-size:1rem; padding: 15px 34px;">
+        <button data-act='[["openPatientPortal",[]]]' class="btn-primary" style="font-size:1rem; padding: 15px 34px;">
             <i class="fas fa-user-circle"></i> Access Patient Portal
         </button>
     </div>
@@ -3106,28 +3110,28 @@
             <div class="quick-links">
                 <h4>Quick Access</h4>
                 <div class="quick-link-grid">
-                    <div class="quick-link-item" onclick="openPatientPortal()">
+                    <div class="quick-link-item" data-act='[["openPatientPortal",[]]]'>
                         <div class="ql-icon"><i class="fas fa-calendar-check" style="color:var(--teal)"></i></div>
                         <div>
                             <div class="ql-text">Book Appointment</div>
                             <div class="ql-sub">OPD Portal</div>
                         </div>
                     </div>
-                    <div class="quick-link-item" onclick="openModal('modal-iap-schedule')">
+                    <div class="quick-link-item" data-act='[["openModal",["modal-iap-schedule"]]]'>
                         <div class="ql-icon"><i class="fas fa-syringe" style="color:var(--gold)"></i></div>
                         <div>
                             <div class="ql-text">Vaccine Schedule</div>
                             <div class="ql-sub">IAP 2024 Guidelines</div>
                         </div>
                     </div>
-                    <div class="quick-link-item" onclick="document.getElementById('trackers').scrollIntoView({behavior:'smooth'})">
+                    <div class="quick-link-item" data-act='[["__scroll",["trackers"]]]'>
                         <div class="ql-icon"><i class="fas fa-baby" style="color:var(--navy)"></i></div>
                         <div>
                             <div class="ql-text">Baby Tracker</div>
                             <div class="ql-sub">Growth Milestones</div>
                         </div>
                     </div>
-                    <div class="quick-link-item" onclick="document.getElementById('trackers').scrollIntoView({behavior:'smooth'})">
+                    <div class="quick-link-item" data-act='[["__scroll",["trackers"]]]'>
                         <div class="ql-icon"><i class="fas fa-heart" style="color:#c45160"></i></div>
                         <div>
                             <div class="ql-text">Pregnancy Tracker</div>
@@ -3147,17 +3151,17 @@
     </footer>
 
     <!-- =================== PATIENT PORTAL MODAL =================== -->
-    <div id="patientPortalModal" class="modal-overlay" onclick="closeModal(event)">
+    <div id="patientPortalModal" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box" style="max-width:640px; padding:0; overflow:hidden;">
             <div class="modal-header">
                 <h2><i class="fas fa-user-circle" style="margin-right:10px; font-size:1.3rem;"></i> Patient Portal</h2>
-                <button class="close-btn" onclick="closePortal()">&times;</button>
+                <button class="close-btn" data-act='[["closePortal",[]]]'>&times;</button>
             </div>
 
             <div id="portal-auth-view" style="padding: 28px 32px;">
                 <div class="portal-tabs-row">
-                    <button onclick="switchPortalTab('register')" class="portal-tab active" id="tab-register">New Registration</button>
-                    <button onclick="switchPortalTab('login')" class="portal-tab" id="tab-login">Returning Patient</button>
+                    <button data-act='[["switchPortalTab",["register"]]]' class="portal-tab active" id="tab-register">New Registration</button>
+                    <button data-act='[["switchPortalTab",["login"]]]' class="portal-tab" id="tab-login">Returning Patient</button>
                 </div>
 
                 <div id="form-register">
@@ -3179,7 +3183,7 @@
                             <input type="email" id="reg-email" placeholder="email@example.com">
                         </div>
                     </div>
-                    <button onclick="handleRegister()" class="btn-primary" style="width:100%; justify-content:center; font-size:0.95rem; padding:13px 20px;">Register &amp; Continue</button>
+                    <button data-act='[["handleRegister",[]]]' class="btn-primary" style="width:100%; justify-content:center; font-size:0.95rem; padding:13px 20px;">Register &amp; Continue</button>
                     <p id="reg-error" style="color:#dc2626; text-align:center; display:none; font-weight:600; margin-top:12px; font-size:0.85rem;">Please fill in all required fields.</p>
                 </div>
 
@@ -3188,8 +3192,9 @@
                     <div class="portal-form-group">
                         <input type="tel" id="login-phone" placeholder="Registered Phone Number" style="text-align:center; font-size:1rem;">
                     </div>
-                    <button onclick="handleLogin()" class="btn-primary" style="width:100%; justify-content:center; font-size:0.95rem; padding:13px 20px;">Login to Portal</button>
+                    <button data-act='[["handleLogin",[]]]' class="btn-primary" style="width:100%; justify-content:center; font-size:0.95rem; padding:13px 20px;">Login to Portal</button>
                     <p id="login-error" style="color:#dc2626; text-align:center; display:none; font-weight:600; margin-top:12px; font-size:0.85rem;">Patient not found. Please register first.</p>
+                    <p style="color:var(--text-light); text-align:center; margin-top:10px; font-size:0.78rem;"><i class="fas fa-mobile-alt"></i> Your details are saved on <strong>this device only</strong> to speed up booking — not on our servers. On a shared phone or computer, use “Forget me on this device” when you are done.</p>
                 </div>
             </div>
 
@@ -3199,7 +3204,7 @@
                         <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-light); font-weight:600; margin-bottom:3px;">Patient Portal</div>
                         <div style="font-size:1.1rem; font-weight:600; color:var(--navy);">Welcome, <span id="dash-name" style="color:var(--teal);"></span></div>
                     </div>
-                    <button onclick="handleLogout()" style="background:transparent; color:#dc2626; border:1px solid #dc2626; padding:7px 16px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.82rem; font-family:'DM Sans',sans-serif; transition:0.2s;" onmouseover="this.style.background='#dc2626'; this.style.color='white'" onmouseout="this.style.background='transparent'; this.style.color='#dc2626'">Logout</button>
+                    <button data-act='[["handleLogout",[]]]' style="background:transparent; color:#dc2626; border:1px solid #dc2626; padding:7px 16px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.82rem; font-family:'DM Sans',sans-serif; transition:0.2s;" class="portal-logout-btn">Logout</button>
                 </div>
 
                 <div style="background:white; padding:20px; border-radius:var(--radius-md); border:1px solid var(--border); margin-bottom:22px;">
@@ -3219,7 +3224,7 @@
                             <input type="date" id="book-date">
                         </div>
                     </div>
-                    <button onclick="handleBookVisit()" class="btn-primary" id="dash-book-btn" style="width:100%; justify-content:center; padding:12px 20px;">Confirm Booking</button>
+                    <button data-act='[["handleBookVisit",[]]]' class="btn-primary" id="dash-book-btn" style="width:100%; justify-content:center; padding:12px 20px;">Confirm Booking</button>
                 </div>
 
                 <div>
@@ -3238,11 +3243,11 @@
     </div>
 
     <!-- IAP Schedule Modal -->
-    <div id="modal-iap-schedule" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-iap-schedule" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box" style="max-width:820px;">
             <div class="modal-header">
                 <h2>IAP Vaccine Schedule</h2>
-                <button class="close-btn" onclick="document.getElementById('modal-iap-schedule').style.display='none'">&times;</button>
+                <button class="close-btn" data-act='[["__hide",["modal-iap-schedule"]]]'>&times;</button>
             </div>
             <div class="modal-body">
                 <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:20px;">As per Indian Academy of Pediatrics (IAP) Recommended Schedule 2024</p>
@@ -3269,11 +3274,11 @@
     </div>
 
     <!-- Blog Modal -->
-    <div id="modal-blog" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-blog" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box" style="max-width:800px;">
             <div class="modal-header">
                 <h2 id="blog-modal-title"></h2>
-                <button class="close-btn" onclick="document.getElementById('modal-blog').style.display='none'">&times;</button>
+                <button class="close-btn" data-act='[["__hide",["modal-blog"]]]'>&times;</button>
             </div>
             <div class="modal-body">
                 <div id="blog-modal-tag-display" class="blog-modal-tag-pill"></div>
@@ -3283,9 +3288,9 @@
     </div>
 
     <!-- Guide Modals -->
-    <div id="modal-vaccine" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-vaccine" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box">
-            <div class="modal-header"><h2>Vaccination Guide</h2><button class="close-btn" onclick="document.getElementById('modal-vaccine').style.display='none'">&times;</button></div>
+            <div class="modal-header"><h2>Vaccination Guide</h2><button class="close-btn" data-act='[["__hide",["modal-vaccine"]]]'>&times;</button></div>
             <div class="modal-body">
                 <ul class="modal-ul">
                     <li><strong>Routine Immunization Schedule</strong>Following the complete IAP schedule ensures your child is protected against 11+ vaccine-preventable diseases.</li>
@@ -3299,9 +3304,9 @@
         </div>
     </div>
 
-    <div id="modal-nutrition" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-nutrition" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box">
-            <div class="modal-header"><h2>Paediatric Nutrition Guide</h2><button class="close-btn" onclick="document.getElementById('modal-nutrition').style.display='none'">&times;</button></div>
+            <div class="modal-header"><h2>Paediatric Nutrition Guide</h2><button class="close-btn" data-act='[["__hide",["modal-nutrition"]]]'>&times;</button></div>
             <div class="modal-body">
                 <ul class="modal-ul">
                     <li><strong>Infants (0–6 Months)</strong>Exclusive breastfeeding. Breast milk is 88% water — no supplemental water required. Formula is acceptable when breastfeeding is not possible.</li>
@@ -3320,9 +3325,9 @@
         </div>
     </div>
 
-    <div id="modal-screen" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-screen" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box">
-            <div class="modal-header"><h2>Screen Time &amp; Eye Health</h2><button class="close-btn" onclick="document.getElementById('modal-screen').style.display='none'">&times;</button></div>
+            <div class="modal-header"><h2>Screen Time &amp; Eye Health</h2><button class="close-btn" data-act='[["__hide",["modal-screen"]]]'>&times;</button></div>
             <div class="modal-body">
                 <ul class="modal-ul">
                     <li><strong>0–2 Years</strong>Zero screen time. Brain development at this stage depends on real-world interaction, language input, and tactile stimulation.</li>
@@ -3334,9 +3339,9 @@
         </div>
     </div>
 
-    <div id="modal-breastfeeding" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-breastfeeding" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box">
-            <div class="modal-header"><h2>Exclusive Breastfeeding</h2><button class="close-btn" onclick="document.getElementById('modal-breastfeeding').style.display='none'">&times;</button></div>
+            <div class="modal-header"><h2>Exclusive Breastfeeding</h2><button class="close-btn" data-act='[["__hide",["modal-breastfeeding"]]]'>&times;</button></div>
             <div class="modal-body">
                 <ul class="modal-ul">
                     <li><strong>First 6 Months</strong>Strictly exclusive breast milk. Breast milk contains 88% water — no supplemental water is required even in hot climates.</li>
@@ -3348,9 +3353,9 @@
         </div>
     </div>
 
-    <div id="modal-complementary" class="modal-overlay" onclick="closeModal(event)">
+    <div id="modal-complementary" class="modal-overlay" data-act='[["closeModal",["$event"]]]'>
         <div class="modal-box">
-            <div class="modal-header"><h2>Complementary Feeding</h2><button class="close-btn" onclick="document.getElementById('modal-complementary').style.display='none'">&times;</button></div>
+            <div class="modal-header"><h2>Complementary Feeding</h2><button class="close-btn" data-act='[["__hide",["modal-complementary"]]]'>&times;</button></div>
             <div class="modal-body">
                 <ul class="modal-ul">
                     <li><strong>Timing</strong>Initiate complementary feeding at exactly 6 completed months. Not before (risk of aspiration, allergy) and not after (iron deficiency, growth faltering).</li>
@@ -3378,865 +3383,14 @@
                 <i class="fab fa-whatsapp" style="font-size:1.3rem;"></i> Send via WhatsApp
             </a>
 
-            <button class="btn-primary" onclick="document.getElementById('bookingModal').style.display='none'" style="margin:0 auto; display:inline-flex; width:100%; justify-content:center; background:var(--offwhite); color:var(--navy); border:1px solid var(--border);">
+            <button class="btn-primary" data-act='[["__hide",["bookingModal"]]]' style="margin:0 auto; display:inline-flex; width:100%; justify-content:center; background:var(--offwhite); color:var(--navy); border:1px solid var(--border);">
                 Close
             </button>
         </div>
     </div>
 
     <!-- =================== SCRIPTS =================== -->
-    <script>
-        // --- MOBILE MENU ---
-        function toggleMenu(e) {
-            e.stopPropagation();
-            document.getElementById('navLinks').classList.toggle('active');
-        }
-        function closeMenu() {
-            document.getElementById('navLinks').classList.remove('active');
-        }
-        document.addEventListener('click', function(e) {
-            const nav = document.getElementById('navLinks');
-            if (nav && nav.classList.contains('active') && !nav.contains(e.target)) {
-                nav.classList.remove('active');
-            }
-        });
+    <script src="js/site.js"></script>
 
-        // --- SCROLL PROGRESS ---
-        let ticking = false;
-        window.addEventListener('scroll', () => {
-            if (!ticking) {
-                window.requestAnimationFrame(() => {
-                    const el = document.getElementById('scrollProgress');
-                    const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-                    el.style.width = (window.scrollY / h) * 100 + '%';
-                    const nav = document.getElementById('mainNav');
-                    nav.classList.toggle('scrolled', window.scrollY > 50);
-                    ticking = false;
-                });
-                ticking = true;
-            }
-        });
-
-        // --- TRACKER TABS ---
-        function openTab(evt, tabName, containerId) {
-            const container = document.getElementById(containerId);
-            const panel = container.closest('.tracker-panel') || container.parentElement.nextElementSibling;
-            
-            // Hide all tracker-content in the same tracker-panel
-            const allContents = document.querySelectorAll('#' + containerId + ' ~ .tracker-panel .tracker-content, #' + containerId + ' ~ * .tracker-content');
-            
-            // Find the parent tracker-panel
-            let trackerPanel = container.parentElement;
-            while (trackerPanel && !trackerPanel.classList.contains('tracker-panel')) {
-                trackerPanel = trackerPanel.parentElement;
-            }
-            if (trackerPanel) {
-                trackerPanel.querySelectorAll('.tracker-content').forEach(c => { c.style.display = 'none'; c.classList.remove('active'); });
-            }
-            container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            
-            const target = document.getElementById(tabName);
-            if (target) { target.style.display = 'block'; target.classList.add('active'); }
-            evt.currentTarget.classList.add('active');
-        }
-
-        // --- BLOGS ---
-        const blogsData = [
-            {
-                id: 1,
-                tag: "Paediatrics",
-                title: "How to Manage Newborn Jaundice",
-                excerpt: "Neonatal jaundice is common and largely benign, but elevated bilirubin requires timely intervention. Learn when to escalate and the role of LED Phototherapy.",
-                color: "teal",
-                content: `<p>Neonatal jaundice (neonatal hyperbilirubinemia) is the most common condition requiring medical attention in newborns, occurring in approximately 60% of term and 80% of preterm infants.</p><h3>Pathophysiology</h3><p>Elevated unconjugated bilirubin results from accelerated red blood cell breakdown, immature hepatic conjugation capacity, and increased enterohepatic circulation. While physiological jaundice is self-limiting, pathological jaundice requires prompt evaluation.</p><h3>When to Seek Phototherapy</h3><p>Bilirubin levels are assessed using the Bhutani nomogram (hour-specific). If jaundice spreads beyond the chest and abdomen (Kramer Zone III and beyond), the infant is lethargic, feeding poorly, or has high-pitched cry — immediate medical assessment is mandatory. Do not rely on sunlight exposure as a primary treatment modality. Our hospital provides advanced Double Surface LED Phototherapy, which maximizes bilirubin isomerisation efficiently and safely.</p>`
-            },
-            {
-                id: 2,
-                tag: "Obstetrics",
-                title: "Painless Delivery: Evidence vs Myth",
-                excerpt: "Epidural analgesia provides effective intrapartum pain relief without harm to mother or foetus. We review the evidence behind common concerns.",
-                color: "gold",
-                content: `<p>Fear of labour pain is a primary driver of elective Caesarean section requests. Epidural analgesia offers safe, effective pain management during labour. Here is a clinical perspective on common concerns.</p><h3>Myth: Epidurals cause permanent back pain.</h3><p><strong>Evidence:</strong> Randomised controlled trials consistently show no causal link between epidural analgesia and chronic back pain. Postpartum backache is attributed to musculoskeletal strain during pregnancy and delivery positioning, not epidural placement.</p><h3>Myth: Medication reaches and harms the baby.</h3><p><strong>Evidence:</strong> Epidural agents act within the epidural space — systemic absorption is minimal. Placental transfer is negligible. No adverse neonatal outcomes attributable to epidural analgesia have been demonstrated at standard dosages.</p><p>Speak with Dr. Anupama Prasad to discuss a personalised intrapartum care plan.</p>`
-            },
-            {
-                id: 3,
-                tag: "Nutrition",
-                title: "Iron-Rich Foods for Toddlers",
-                excerpt: "Iron deficiency is the most prevalent micronutrient deficiency in Indian children. Evidence-based dietary strategies using everyday foods.",
-                color: "navy",
-                content: `<p>Iron deficiency anaemia (IDA) affects over 50% of Indian children under 5 years, with significant consequences for cognitive development, immune function, and physical growth.</p><h3>Dietary Sources — Ranked by Bioavailability</h3><ul><li><strong>Haem Iron (higher absorption):</strong> Chicken, fish, lean red meats. Absorption rate: 15–35%.</li><li><strong>Non-Haem Iron:</strong> Spinach, dark leafy greens, lentils (dal), jaggery, dates, rajma. Absorption rate: 2–20%.</li></ul><h3>Enhancers and Inhibitors</h3><p>Pair iron-rich foods with Vitamin C (lemon juice, amla, guava) to increase non-haem iron absorption by 2–3 fold. Avoid consuming tea, milk, or calcium-rich foods within 1 hour of an iron-rich meal — these inhibit absorption.</p><p>If dietary modification is insufficient, consult for iron supplementation per IAP dosing guidelines.</p>`
-            },
-            {
-                id: 4,
-                tag: "Immunisation",
-                title: "Vaccines: Answers to Common Parent Questions",
-                excerpt: "Wondering whether vaccines are safe, why the schedule starts so early, or how they actually protect your child? Clear, evidence-based answers to the questions parents ask us most.",
-                color: "teal",
-                content: `<p>At Chandrawati Hospital, the questions we hear most often in our immunisation clinic are not about <em>which</em> vaccine — they are about <em>why</em>. Parents want to understand what they are agreeing to, and they should. Below are clear, evidence-based answers to the questions we are asked most.</p><h3>How do vaccines actually work?</h3><p>A vaccine introduces the immune system to a harmless piece, or a weakened form, of a germ — never enough to cause the disease itself. The body responds by building antibodies and long-lived "memory" cells. If the child later meets the real germ, the immune system recognises it at once and clears it before a serious illness can develop. In effect, a vaccine lets a child gain protection without paying the price of the disease.</p><h3>Are vaccines safe?</h3><p>Vaccines are among the most thoroughly studied medical products in use today. Before approval, every vaccine passes through years of laboratory testing and clinical trials involving thousands of volunteers. After approval, safety is monitored continuously through national surveillance systems. Serious reactions are rare — far rarer than the complications of the diseases the vaccines prevent.</p><h3>Why does my baby need so many vaccines, so early?</h3><p>The schedule is designed around <em>risk</em>, not convenience. Newborns and young infants are the most vulnerable to diseases such as whooping cough, pneumococcal infection and rotavirus. Vaccines are timed to build protection <em>before</em> a child is likely to be exposed. A baby's immune system already handles thousands of new microbes every day from the moment of birth; the few antigens contained in vaccines are a very small additional load, well within what an infant can manage.</p><h3>What side effects should I expect?</h3><p>Most reactions are mild and short-lived: tenderness or slight swelling at the injection site, mild fussiness, or a low-grade fever for a day or two. These are normal signs that the immune system is responding. Apply a cool cloth to the injection site, offer extra feeds and fluids, and use paracetamol only if advised by your doctor. Serious allergic reactions are extremely rare — and are the reason we ask families to wait a short while in the clinic after vaccination.</p><h3>What is "community immunity" and why does it matter?</h3><p>When most people in a community are vaccinated, a germ has very few places left to spread, so outbreaks fizzle out. This protects those who cannot be vaccinated themselves — newborns too young for certain vaccines, children undergoing cancer treatment, and people with weakened immune systems. By vaccinating your child, you also help protect the most fragile members of your community.</p><h3>Isn't natural infection better than a vaccine?</h3><p>Natural infection can produce immunity, but the cost can be severe. Measles can cause pneumonia and brain inflammation; Hib and pneumococcus can cause meningitis; chickenpox can lead to serious skin and bloodstream infections. A vaccine offers comparable protection without gambling on a dangerous illness.</p><h3>Do vaccines cause autism?</h3><p>No. The single study that once suggested a link was found to be flawed and was formally retracted, and its author lost his licence to practise medicine. Since then, very large studies across many countries — involving millions of children — have found no association between vaccines and autism. The evidence on this question is clear and settled.</p><h3>What happens if we miss a dose?</h3><p>Missing a dose does not mean starting over. Catch-up schedules exist for every vaccine. The sooner a missed dose is given, the sooner protection is restored — so contact us and we will plan a catch-up without restarting the series.</p><p>If you have a concern that is not answered here, please bring it to your next visit. A few minutes of conversation with your paediatrician is always worthwhile — no question is too small.</p>`
-            },
-            {
-                id: 5,
-                tag: "Immunisation",
-                title: "The Childhood Vaccine Schedule, Explained",
-                excerpt: "Why vaccines are given at specific ages, what each one prevents, and how a catch-up plan works if your child has fallen behind.",
-                color: "gold",
-                content: `<p>India's childhood immunisation schedule — followed at Chandrawati Hospital in line with Indian Academy of Paediatrics (IAP) recommendations — can look like a long list of unfamiliar names. Understanding the logic behind it makes it far easier to stay on track.</p><h3>Why timing is built into the schedule</h3><p>Each vaccine is given at the age when two things are true at once: the child is old enough to respond well to it, and the child is entering the window when the disease poses the greatest threat. Some vaccines need more than one dose because the immune response strengthens with each one — the first dose "primes" the immune system, and later doses "boost" it to long-lasting protection.</p><h3>What the schedule protects against</h3><p>Completing the schedule shields a child from a range of serious vaccine-preventable diseases, including:</p><ul><li><strong>Tuberculosis</strong> — the BCG vaccine, given at birth.</li><li><strong>Hepatitis B</strong> — a liver infection that can become lifelong.</li><li><strong>Polio</strong> — a cause of permanent paralysis.</li><li><strong>Diphtheria, tetanus and whooping cough</strong> — covered by the DTP-containing vaccines.</li><li><strong>Hib and pneumococcal disease</strong> — leading causes of meningitis and pneumonia in young children.</li><li><strong>Rotavirus</strong> — a major cause of severe infant diarrhoea and dehydration.</li><li><strong>Measles, mumps and rubella</strong> — covered by the MMR vaccine.</li><li><strong>Typhoid, hepatitis A and chickenpox</strong> — added at older ages.</li></ul><h3>Falling behind — and catching up</h3><p>Life happens. Illness, travel, or simply a missed appointment can interrupt the schedule. A delay is not a failure, and it is not a reason to start the series again. Bring your child's vaccination record to us and we will design a catch-up plan that closes the gaps in the safest, fastest order.</p><h3>Keeping good records</h3><p>Keep the immunisation card safe and bring it to every visit — it is needed for school admission and for travel. If you are unsure where your child stands, our immunisation clinic can review the record and tell you exactly what is due. Routine vaccines under the Universal Immunisation Programme are available free of cost at government facilities; our clinic also offers the complete IAP schedule, including optional vaccines.</p><p>The Immunisation Clinic at Chandrawati Hospital runs on Monday, Wednesday and Friday mornings. Walk in with your child's card, or call ahead to reserve a slot.</p>`
-            }
-        ];
-
-        function loadBlogs() {
-            const container = document.getElementById('blog-container');
-            const bars = ['blog-top-bar-teal','blog-top-bar-gold','blog-top-bar-navy'];
-            container.innerHTML = '';
-            blogsData.forEach((blog, i) => {
-                const card = document.createElement('div');
-                card.className = 'blog-card-pro';
-                card.onclick = () => openBlogModal(blog.id);
-                card.innerHTML = `
-                    <div class="blog-top-bar ${bars[i % bars.length]}"></div>
-                    <div class="blog-body">
-                        <div class="blog-tag-pro">${blog.tag}</div>
-                        <div class="blog-title-pro">${blog.title}</div>
-                        <div class="blog-excerpt-pro">${blog.excerpt}</div>
-                        <div class="blog-footer">
-                            <span class="blog-read-pro">Read Article <i class="fas fa-arrow-right"></i></span>
-                            <span class="blog-date-pro">Chandrawati Hospital</span>
-                        </div>
-                    </div>`;
-                container.appendChild(card);
-            });
-        }
-        window.addEventListener('load', loadBlogs);
-
-        function openBlogModal(blogId) {
-            const blog = blogsData.find(b => b.id === blogId);
-            if (blog) {
-                document.getElementById('blog-modal-title').innerText = blog.title;
-                document.getElementById('blog-modal-tag-display').innerText = blog.tag;
-                document.getElementById('blog-modal-content').innerHTML = blog.content;
-                openModal('modal-blog');
-            }
-        }
-
-        // --- EMAILJS ---
-        // --- EMAIL CONFIG ---
-        // API key is stored securely in a Cloudflare Worker (server-side proxy)
-        // See SETUP.md for deployment instructions
-        const EMAIL_PROXY_URL = 'https://chandrawati-email.drritikchandra.workers.dev';
-        // Bookings recorded directly into the OPD HIS backend (Northflank).
-        // Staff see new bookings under Reception → Online Appointment in the HIS.
-        const BOOKINGS_API_BASE = 'https://site--backend--pj7dwlvyl857.code.run';
-
-        // RFC 4122 v4 UUID — uses crypto.randomUUID when available (always on
-        // HTTPS) with a Math.random fallback for older browsers. Same shape
-        // either way so the backend's z.string().uuid() accepts both.
-        function uuidv4() {
-            if (window.crypto && typeof crypto.randomUUID === 'function') {
-                return crypto.randomUUID();
-            }
-            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-                var r = Math.random() * 16 | 0;
-                var v = c === 'x' ? r : (r & 0x3 | 0x8);
-                return v.toString(16);
-            });
-        }
-
-        function recordBooking(toEmail, toName, dept, date, phone, age) {
-            // The HIS backend is the single source of truth: it assigns the
-            // token number and time slot. The caller AWAITS this — on success
-            // it resolves to the server booking record ({ token_number, slot,
-            // ... }); on failure it throws. No token is generated in the browser.
-            //
-            // IDEMPOTENCY: a stable UUID is generated once and sent on every
-            // retry of this attempt. If the first POST timed out client-side
-            // but actually committed on the server, the retry returns the
-            // *original* booking — no duplicate row, same token to the patient.
-            //
-            // 20s timeout + one retry covers a Northflank cold-start 503.
-            var idemKey = uuidv4();
-            var payload = JSON.stringify({
-                department: dept,
-                patientName: toName,
-                patientPhone: phone,
-                patientEmail: toEmail || null,
-                patientAge: age || null,
-                appointmentDate: date
-            });
-            function fail(message, userMessage, isFinal) {
-                var e = new Error(message);
-                if (userMessage) e.userMessage = userMessage;
-                e.isFinal = !!isFinal;   // final = don't retry (4xx / rejected)
-                return e;
-            }
-            function attempt(triesLeft) {
-                var ctrl = new AbortController();
-                var timer = setTimeout(function () { ctrl.abort(); }, 20000);
-                return fetch(BOOKINGS_API_BASE + '/api/v1/online-bookings', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Idempotency-Key': idemKey
-                    },
-                    body: payload,
-                    signal: ctrl.signal
-                }).then(function (res) {
-                    clearTimeout(timer);
-                    // 5xx (incl. cold-start) — retryable.
-                    if (res.status >= 500) {
-                        throw fail('server error ' + res.status, null, false);
-                    }
-                    return res.json().catch(function () { return {}; }).then(function (body) {
-                        if (res.ok && body && body.success && body.data) {
-                            return body.data;            // { token_number, slot, ... }
-                        }
-                        var code = body && body.error && body.error.code;
-                        var userMsg;
-                        if (code === 'DEPARTMENT_FULL' || code === 'DUPLICATE_BOOKING') {
-                            userMsg = body.error.message;
-                        } else if (res.status === 429) {
-                            userMsg = 'Too many booking attempts. Please wait a few minutes and try again.';
-                        }
-                        throw fail('booking rejected (' + res.status + ')', userMsg, true);
-                    });
-                }, function (netErr) {
-                    clearTimeout(timer);
-                    // Network drop or 20s timeout — retryable.
-                    throw fail(netErr && netErr.name === 'AbortError' ? 'timeout' : 'network error', null, false);
-                }).catch(function (err) {
-                    if (err.isFinal || triesLeft <= 0) throw err;
-                    return new Promise(function (r) { setTimeout(r, 2500); })
-                        .then(function () { return attempt(triesLeft - 1); });
-                });
-            }
-            return attempt(1);
-        }
-
-        function sendBrevoEmail(toEmail, toName, dept, date, phone, token, slot) {
-            const htmlContent = `
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e4e2dc;border-radius:10px;overflow:hidden;">
-                    <div style="background:#0f2549;padding:24px 28px;">
-                        <h2 style="color:#ffffff;margin:0;font-size:1.4rem;">Chandrawati Hospital</h2>
-                        <p style="color:rgba(255,255,255,0.6);margin:4px 0 0;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;">Appointment Confirmation</p>
-                    </div>
-                    <div style="padding:28px;">
-                        <p style="color:#4a4a52;font-size:0.95rem;">Dear <strong>${toName}</strong>,</p>
-                        <p style="color:#4a4a52;font-size:0.9rem;">Your OPD appointment has been confirmed. Details below:</p>
-                        <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;">
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Department</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${dept}</td></tr>
-                            <tr><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Date</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${date}</td></tr>
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Time Slot</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${slot}</td></tr>
-                            <tr><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Token No.</td><td style="padding:10px 14px;color:#0e7490;font-weight:700;font-size:1.1rem;">#${token}</td></tr>
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Contact</td><td style="padding:10px 14px;color:#1c1c1e;">${phone}</td></tr>
-                        </table>
-                        <p style="color:#4a4a52;font-size:0.85rem;margin-top:16px;">Please arrive 10 minutes before your scheduled time slot.</p>
-                        <div style="background:#f8f7f4;border-radius:8px;padding:14px 16px;margin-top:20px;font-size:0.82rem;color:#4a4a52;line-height:1.7;">
-                            📍 GT Road, Barwadda, Dhanbad — 826004<br>
-                            📞 +91 77799 70332 &nbsp;|&nbsp; 24/7 Emergency
-                        </div>
-                    </div>
-                    <div style="background:#0f2549;padding:14px 28px;text-align:center;">
-                        <p style="color:rgba(255,255,255,0.4);font-size:0.75rem;margin:0;">© 2026 Chandrawati Hospital. All rights reserved.</p>
-                    </div>
-                </div>`;
-
-            // Call the secure proxy worker — API key never touches the browser.
-            // Reject on non-2xx so callers can tell a successful send from a
-            // server-side failure; bare fetch only rejects on network errors.
-            return fetch(EMAIL_PROXY_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    toEmail, toName, dept, date, phone,
-                    apptNum: token, slot, htmlContent,
-                    subject: `Appointment Confirmed — ${dept} on ${date} | Token #${token}`
-                })
-            }).then(function (res) {
-                if (!res.ok) throw new Error('email proxy ' + res.status);
-                return res;
-            });
-        }
-
-        // --- MODAL LOGIC ---
-        function openModal(id) {
-            document.getElementById(id).style.display = 'flex';
-            document.body.style.overflow = 'hidden';
-        }
-        function closeModal(e) {
-            if (e && (e.target.classList.contains('modal-overlay') || e.target.classList.contains('close-btn'))) {
-                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
-                document.body.style.overflow = 'auto';
-            }
-        }
-
-        // --- PATIENT PORTAL ---
-        const DB_KEY = 'chandrawati_patients_db';
-        // Token number, time slot and daily capacity are all decided by the
-        // HIS backend — there is intentionally no client-side token logic here.
-
-        let currentUser = null;
-        function getDB() { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; }
-        function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
-
-        function openPatientPortal() {
-            document.getElementById('patientPortalModal').style.display = 'flex';
-            document.body.style.overflow = 'hidden';
-            // Prevent past-date bookings — set min to today
-            const todayISO = new Date().toISOString().split('T')[0];
-            document.getElementById('book-date').min = todayISO;
-            if (currentUser) showDashboard();
-            else { showAuthView(); switchPortalTab('register'); }
-        }
-        function closePortal() {
-            document.getElementById('patientPortalModal').style.display = 'none';
-            document.body.style.overflow = 'auto';
-        }
-        function switchPortalTab(tab) {
-            const isReg = tab === 'register';
-            document.getElementById('form-register').style.display = isReg ? 'block' : 'none';
-            document.getElementById('form-login').style.display = isReg ? 'none' : 'block';
-            document.getElementById('tab-register').classList.toggle('active', isReg);
-            document.getElementById('tab-login').classList.toggle('active', !isReg);
-            document.getElementById('reg-error').style.display = 'none';
-            document.getElementById('login-error').style.display = 'none';
-        }
-        function showAuthView() {
-            document.getElementById('portal-auth-view').style.display = 'block';
-            document.getElementById('portal-dashboard-view').style.display = 'none';
-        }
-        function showDashboard() {
-            document.getElementById('portal-auth-view').style.display = 'none';
-            document.getElementById('portal-dashboard-view').style.display = 'block';
-            document.getElementById('dash-name').innerText = currentUser.name;
-            renderHistory();
-        }
-        function handleRegister() {
-            const name = document.getElementById('reg-name').value.trim();
-            const phone = document.getElementById('reg-phone').value.trim();
-            const age = document.getElementById('reg-age').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            if (!name || !phone || !age || !email) { document.getElementById('reg-error').style.display = 'block'; return; }
-            let db = getDB();
-            if (db[phone]) {
-                // Existing patient — ask if they want to update their details
-                const update = confirm('A record already exists for this phone number (' + db[phone].name + '). Update your details?');
-                if (update) {
-                    db[phone].name  = name;
-                    db[phone].age   = age;
-                    db[phone].email = email;
-                    saveDB(db);
-                }
-            } else {
-                db[phone] = { name, phone, age, email, visits: [] };
-                saveDB(db);
-            }
-            currentUser = db[phone];
-            showDashboard();
-        }
-        function handleLogin() {
-            const phone = document.getElementById('login-phone').value.trim();
-            let db = getDB();
-            if (db[phone]) { currentUser = db[phone]; showDashboard(); }
-            else { document.getElementById('login-error').style.display = 'block'; }
-        }
-        function handleLogout() { if (!confirm('Log out of the patient portal?')) return; currentUser = null; showAuthView(); switchPortalTab('login'); }
-        function renderHistory() {
-            const tbody = document.getElementById('history-tbody');
-            tbody.innerHTML = '';
-            if (!currentUser.visits.length) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-light); padding:20px;">No visits recorded.</td></tr>';
-                return;
-            }
-            // Safe DOM creation — prevents XSS from crafted patient data
-            [...currentUser.visits].reverse().forEach(v => {
-                const tr = document.createElement('tr');
-
-                const tdDate = document.createElement('td');
-                const strong = document.createElement('strong');
-                strong.textContent = v.date;
-                tdDate.appendChild(strong);
-
-                const tdDept = document.createElement('td');
-                tdDept.textContent = v.dept;
-
-                const tdToken = document.createElement('td');
-                const badge = document.createElement('span');
-                badge.className = 'token-badge';
-                badge.textContent = '#' + v.token;
-                const br = document.createElement('br');
-                const small = document.createElement('small');
-                small.style.color = 'var(--text-light)';
-                small.textContent = v.time;
-                tdToken.appendChild(badge);
-                tdToken.appendChild(br);
-                tdToken.appendChild(small);
-
-                const tdStatus = document.createElement('td');
-                const statusBadge = document.createElement('span');
-                statusBadge.className = 'status-badge';
-                statusBadge.textContent = v.status;
-                tdStatus.appendChild(statusBadge);
-
-                tr.appendChild(tdDate);
-                tr.appendChild(tdDept);
-                tr.appendChild(tdToken);
-                tr.appendChild(tdStatus);
-                tbody.appendChild(tr);
-            });
-        }
-        // Hospital WhatsApp number — change to your actual number
-        const HOSPITAL_WA_NUMBER = '917779970332'; // format: countrycode + number, no +
-
-        async function handleBookVisit() {
-            const dept = document.getElementById('book-dept').value;
-            const date = document.getElementById('book-date').value;
-            const btn = document.getElementById('dash-book-btn');
-            if (!dept || !date) { alert('Please select a department and date.'); return; }
-
-            btn.innerHTML = 'Processing...';
-            btn.disabled = true;
-
-            // Wait for the HIS backend — it assigns the token number and slot.
-            // Nothing is confirmed to the patient until the server responds.
-            let booking;
-            try {
-                booking = await recordBooking(
-                    currentUser.email, currentUser.name, dept, date, currentUser.phone, currentUser.age
-                );
-            } catch (err) {
-                btn.innerHTML = 'Confirm Booking';
-                btn.disabled = false;
-                alert(
-                    (err && err.userMessage) ||
-                    'We could not confirm your booking right now. Please check your internet connection and try again, or call +91 77799 70332.'
-                );
-                return;
-            }
-
-            // Server-assigned, authoritative values — used everywhere below.
-            const token = booking.token_number;
-            const slot  = booking.slot;
-
-            // HTML-escape helper for any patient-supplied value that gets
-            // dropped into innerHTML below. Defence in depth — there's no
-            // cross-user vector (localStorage is per-device) but a name with
-            // angle brackets should still render as text.
-            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
-                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-            }[c]));
-
-            // Cache in the local visit history (display only — not a token source).
-            // Guard against localStorage being cleared mid-session — without this
-            // a successful server booking would crash the UI on the line below.
-            let db = getDB();
-            if (!db[currentUser.phone]) {
-                db[currentUser.phone] = {
-                    name:  currentUser.name,
-                    phone: currentUser.phone,
-                    age:   currentUser.age,
-                    email: currentUser.email,
-                    visits: [],
-                };
-            }
-            db[currentUser.phone].visits.push({ date, dept, status: 'Confirmed', token: token, time: slot });
-            saveDB(db);
-            currentUser = db[currentUser.phone];
-
-            // Send the confirmation email with the SAME server token + slot.
-            let emailOk = true;
-            try {
-                await sendBrevoEmail(currentUser.email, currentUser.name, dept, date, currentUser.phone, token, slot);
-            } catch (e) {
-                emailOk = false;
-            }
-            const emailEl = document.getElementById('confirm-email');
-            if (emailOk) {
-                emailEl.textContent = currentUser.email;
-                emailEl.style.color = 'var(--teal)';
-            } else {
-                emailEl.textContent = 'Email could not be sent — please note your token number below.';
-                emailEl.style.color = '#b45309';
-            }
-
-            // Booking summary box — every patient-supplied value goes through
-            // esc(); dept/date/slot/token are server- or select-controlled but
-            // escaping them too keeps this safe under any future change.
-            document.getElementById('booking-summary').innerHTML =
-                `<strong>Patient:</strong> ${esc(currentUser.name)}<br>
-                 <strong>Department:</strong> ${esc(dept)}<br>
-                 <strong>Date:</strong> ${esc(date)}<br>
-                 <strong>Time Slot:</strong> ${esc(slot)}<br>
-                 <strong>Token No.:</strong> #${esc(token)}`;
-
-            // Build WhatsApp message with the same server token
-            const waMsg = encodeURIComponent(
-                `*Chandrawati Hospital — Appointment Confirmed*\n\n` +
-                `Patient: ${currentUser.name}\n` +
-                `Department: ${dept}\n` +
-                `Date: ${date}\n` +
-                `Time Slot: ${slot}\n` +
-                `Token No.: #${token}\n\n` +
-                `📍 GT Road, Barwadda, Dhanbad — 826004\n` +
-                `📞 +91 77799 70332`
-            );
-            document.getElementById('wa-link').href = `https://wa.me/${HOSPITAL_WA_NUMBER}?text=${waMsg}`;
-
-            document.getElementById('bookingModal').style.display = 'flex';
-            btn.innerHTML = 'Confirm Booking';
-            btn.disabled = false;
-            document.getElementById('book-dept').value = '';
-            document.getElementById('book-date').value = '';
-            renderHistory();
-        }
-        // ============ NEW PEDIATRIC SCENE — cursor parallax ============
-        (function initPediatricScene() {
-            const el = document.getElementById('psScene');
-            if (!el) return;
-            let rafId = 0, targetX = 0, targetY = 0, currentX = 0, currentY = 0, active = false;
-
-            function tick() {
-                const dx = targetX - currentX, dy = targetY - currentY;
-                currentX += dx * 0.08; currentY += dy * 0.08;
-                el.style.setProperty('--mx', currentX.toFixed(4));
-                el.style.setProperty('--my', currentY.toFixed(4));
-                if (Math.abs(dx) < 0.0008 && Math.abs(dy) < 0.0008 && targetX === 0 && targetY === 0) {
-                    active = false; return;
-                }
-                rafId = requestAnimationFrame(tick);
-            }
-            el.addEventListener('mousemove', (e) => {
-                const r = el.getBoundingClientRect();
-                const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-                targetX = Math.max(-1, Math.min(1, (e.clientX - cx) / (r.width / 2)));
-                targetY = Math.max(-1, Math.min(1, (e.clientY - cy) / (r.height / 2)));
-                if (!active) { active = true; rafId = requestAnimationFrame(tick); }
-            });
-            el.addEventListener('mouseleave', () => {
-                targetX = 0; targetY = 0;
-                if (!active) { active = true; rafId = requestAnimationFrame(tick); }
-            });
-        })();
-
-        // ============ HERO ILLUSTRATION — parallax + tweakable controls (legacy) ============
-        (function initHeroAndTweaks() {
-            // -------------------- TWEAK DEFAULTS (persisted via host) --------------------
-            const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-              "heroImage": "illustration",
-              "title": "Chandrawati Hospital",
-              "subtitle": "NICU & Neonatal Ventilation",
-              "accent": "teal",
-              "showLive": true,
-              "liveLabel": "LIVE • NICU",
-              "showWave": true,
-              "showFloaters": true,
-              "imageFit": "cover",
-              "enableParallax": true
-            }/*EDITMODE-END*/;
-
-            // Hero image options
-            const IMG_OPTIONS = {
-                ventilator: {
-                    src: 'ventilator.jpg',
-                    label: 'Ventilator',
-                    alt: 'Hamilton-C1 Neonatal Ventilator',
-                    monitorOverlay: true,   // LIVE chip + waveform make sense here
-                    listenPulse: false      // not a stethoscope context
-                },
-                illustration: {
-                    src: 'pediatric-scene.png',
-                    label: 'Illustration',
-                    alt: 'Paediatrician examining a child with their mother',
-                    monitorOverlay: false,  // doctor's hand already holds the steth in artwork
-                    listenPulse: false,     // pulse rings are baked into the animated scene
-                    scene: true             // render the layered animated scene instead of the flat img
-                },
-                cpap: {
-                    src: 'cpap.jpg',
-                    label: 'CPAP',
-                    alt: 'CPAP machine for respiratory support',
-                    monitorOverlay: true,
-                    listenPulse: false
-                }
-            };
-
-            // Accent colors
-            const ACCENTS = {
-                teal:  { main: '#22d3ee', soft: 'rgba(34,211,238,0.5)' },
-                gold:  { main: '#d4b878', soft: 'rgba(212,184,120,0.5)' },
-                green: { main: '#7ce4a4', soft: 'rgba(124,228,164,0.5)' },
-                rose:  { main: '#ff8aa6', soft: 'rgba(255,138,166,0.5)' }
-            };
-
-            // -------------------- STATE --------------------
-            const state = Object.assign({}, TWEAK_DEFAULTS);
-
-            // -------------------- DOM REFS --------------------
-            const wrap = document.getElementById('heroIllustWrap');
-            const img = document.getElementById('heroIllustImg');
-            const sceneEl = document.getElementById('heroScene');
-            const liveEl = document.getElementById('heroLive');
-            const liveLabelEl = document.getElementById('heroLiveLabel');
-            const waveEl = document.getElementById('heroWave');
-            const listenEl = document.getElementById('heroListen');
-            const floatersEl = document.getElementById('heroFloaters');
-            const capTitleEl = document.getElementById('heroCapTitle');
-            const capSubEl = document.getElementById('heroCapSub');
-
-            // -------------------- APPLY STATE --------------------
-            function applyState() {
-                // Image
-                const opt = IMG_OPTIONS[state.heroImage] || IMG_OPTIONS.ventilator;
-                if (img && img.getAttribute('src') !== opt.src) {
-                    img.setAttribute('src', opt.src);
-                    img.setAttribute('alt', opt.alt);
-                }
-                if (img) img.style.objectFit = state.imageFit;
-
-                // Animated pediatric scene (base + hand overlay)
-                const sceneActive = opt.scene === true;
-                if (sceneEl) sceneEl.classList.toggle('is-active', sceneActive);
-                if (wrap) wrap.classList.toggle('scene-active', sceneActive);
-
-                // Accent color
-                const accent = ACCENTS[state.accent] || ACCENTS.teal;
-                document.documentElement.style.setProperty('--accent-pulse', accent.main);
-                document.documentElement.style.setProperty('--accent-pulse-soft', accent.soft);
-
-                // Monitor overlay (LIVE + waveform) — only shows when monitorOverlay true AND user enabled
-                const monitorAllowed = opt.monitorOverlay !== false;
-                if (liveEl) liveEl.style.display = (state.showLive && monitorAllowed) ? '' : 'none';
-                if (waveEl) waveEl.style.display = (state.showWave && monitorAllowed) ? '' : 'none';
-                if (liveLabelEl) liveLabelEl.textContent = state.liveLabel || 'LIVE';
-
-                // Listen pulse — rings emanate from steth-in-hand in the illustration
-                const listenAllowed = opt.listenPulse === true;
-                if (listenEl) listenEl.style.display = listenAllowed ? '' : 'none';
-
-                // Floaters
-                if (floatersEl) floatersEl.style.display = state.showFloaters ? '' : 'none';
-
-                // Caption
-                if (capTitleEl && state.title !== undefined) capTitleEl.textContent = state.title;
-                if (capSubEl && state.subtitle !== undefined) capSubEl.textContent = state.subtitle;
-            }
-            applyState();
-
-            // -------------------- PARALLAX --------------------
-            let targetX = 0, targetY = 0;
-            let currentX = 0, currentY = 0;
-
-            if (wrap) {
-                wrap.addEventListener('mousemove', (e) => {
-                    if (!state.enableParallax) { targetX = 0; targetY = 0; return; }
-                    const rect = wrap.getBoundingClientRect();
-                    targetX = ((e.clientX - rect.left) / rect.width  - 0.5) * 2;
-                    targetY = ((e.clientY - rect.top)  / rect.height - 0.5) * 2;
-                });
-                wrap.addEventListener('mouseleave', () => { targetX = 0; targetY = 0; });
-            }
-
-            function loop() {
-                currentX += (targetX - currentX) * 0.08;
-                currentY += (targetY - currentY) * 0.08;
-                if (img) {
-                    img.style.transform =
-                        'perspective(1200px) rotateY(' + (currentX * 3.0) + 'deg) rotateX(' + (-currentY * 2.0) + 'deg) translate3d(' +
-                        (currentX * -7) + 'px,' + (currentY * -5) + 'px,0)';
-                }
-                if (floatersEl) {
-                    floatersEl.querySelectorAll('.hf').forEach((f, i) => {
-                        const depth = 12 + i * 4;
-                        f.style.translate = (currentX * depth) + 'px ' + (currentY * depth) + 'px';
-                    });
-                }
-                requestAnimationFrame(loop);
-            }
-            loop();
-
-            // -------------------- TWEAKS PANEL --------------------
-            // Build the panel DOM
-            const panel = document.createElement('div');
-            panel.className = 'tweaks-panel';
-            panel.id = 'tweaksPanel';
-            panel.innerHTML = `
-                <div class="tweaks-head" id="tweaksHead">
-                    <h4>Tweaks</h4>
-                    <button class="tweaks-close" id="tweaksClose" aria-label="Close tweaks">\u00D7</button>
-                </div>
-                <div class="tweaks-body">
-                    <div class="tweak-section">
-                        <div class="tweak-section-title">Hero Image</div>
-                        <div class="tweak-imgs" id="tw-images">
-                            ${Object.entries(IMG_OPTIONS).map(([key, o]) => `
-                                <button class="tweak-img-btn" data-image="${key}">
-                                    <img src="${o.src}" alt="${o.label}" />
-                                    <span>${o.label}</span>
-                                </button>
-                            `).join('')}
-                        </div>
-                    </div>
-                    <div class="tweak-section">
-                        <div class="tweak-section-title">Caption</div>
-                        <div class="tweak-row">
-                            <label class="tweak-label">Title</label>
-                            <input class="tweak-input" type="text" id="tw-title" />
-                        </div>
-                        <div class="tweak-row">
-                            <label class="tweak-label">Subtitle</label>
-                            <input class="tweak-input" type="text" id="tw-subtitle" />
-                        </div>
-                    </div>
-                    <div class="tweak-section">
-                        <div class="tweak-section-title">Monitor Overlay</div>
-                        <label class="tweak-toggle">
-                            <span class="tweak-label">Show LIVE chip</span>
-                            <input type="checkbox" id="tw-showLive" />
-                            <span class="tweak-toggle-switch"></span>
-                        </label>
-                        <div class="tweak-row">
-                            <label class="tweak-label">LIVE label</label>
-                            <input class="tweak-input" type="text" id="tw-liveLabel" />
-                        </div>
-                        <label class="tweak-toggle">
-                            <span class="tweak-label">Show waveform</span>
-                            <input type="checkbox" id="tw-showWave" />
-                            <span class="tweak-toggle-switch"></span>
-                        </label>
-                        <div class="tweak-row">
-                            <label class="tweak-label">Accent color</label>
-                            <div class="tweak-swatches" id="tw-accents">
-                                ${Object.entries(ACCENTS).map(([key, c]) => `
-                                    <button class="tweak-sw" data-accent="${key}" title="${key}" style="background:${c.main}"></button>
-                                `).join('')}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="tweak-section">
-                        <div class="tweak-section-title">Composition</div>
-                        <label class="tweak-toggle">
-                            <span class="tweak-label">Floating accents</span>
-                            <input type="checkbox" id="tw-showFloaters" />
-                            <span class="tweak-toggle-switch"></span>
-                        </label>
-                        <label class="tweak-toggle">
-                            <span class="tweak-label">Hover parallax</span>
-                            <input type="checkbox" id="tw-parallax" />
-                            <span class="tweak-toggle-switch"></span>
-                        </label>
-                        <div class="tweak-row">
-                            <label class="tweak-label">Image fit</label>
-                            <div class="tweak-radio-group" id="tw-fit">
-                                <button class="tweak-radio-btn" data-fit="cover">Cover</button>
-                                <button class="tweak-radio-btn" data-fit="contain">Contain</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(panel);
-
-            // Sync UI from state
-            function syncPanelFromState() {
-                panel.querySelectorAll('.tweak-img-btn').forEach(b =>
-                    b.classList.toggle('is-active', b.dataset.image === state.heroImage));
-                panel.querySelectorAll('.tweak-sw').forEach(b =>
-                    b.classList.toggle('is-active', b.dataset.accent === state.accent));
-                panel.querySelectorAll('#tw-fit .tweak-radio-btn').forEach(b =>
-                    b.classList.toggle('is-active', b.dataset.fit === state.imageFit));
-                panel.querySelector('#tw-title').value = state.title || '';
-                panel.querySelector('#tw-subtitle').value = state.subtitle || '';
-                panel.querySelector('#tw-liveLabel').value = state.liveLabel || '';
-                panel.querySelector('#tw-showLive').checked = !!state.showLive;
-                panel.querySelector('#tw-showWave').checked = !!state.showWave;
-                panel.querySelector('#tw-showFloaters').checked = !!state.showFloaters;
-                panel.querySelector('#tw-parallax').checked = !!state.enableParallax;
-            }
-            syncPanelFromState();
-
-            // Persistence helper — apply state + tell host to rewrite the EDITMODE block
-            function setTweak(key, value) {
-                state[key] = value;
-                applyState();
-                try {
-                    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { [key]: value } }, '*');
-                } catch (e) {}
-            }
-
-            // Wire controls
-            panel.querySelectorAll('.tweak-img-btn').forEach(btn => {
-                btn.addEventListener('click', () => { setTweak('heroImage', btn.dataset.image); syncPanelFromState(); });
-            });
-            panel.querySelectorAll('.tweak-sw').forEach(btn => {
-                btn.addEventListener('click', () => { setTweak('accent', btn.dataset.accent); syncPanelFromState(); });
-            });
-            panel.querySelectorAll('#tw-fit .tweak-radio-btn').forEach(btn => {
-                btn.addEventListener('click', () => { setTweak('imageFit', btn.dataset.fit); syncPanelFromState(); });
-            });
-            panel.querySelector('#tw-title').addEventListener('input', e => setTweak('title', e.target.value));
-            panel.querySelector('#tw-subtitle').addEventListener('input', e => setTweak('subtitle', e.target.value));
-            panel.querySelector('#tw-liveLabel').addEventListener('input', e => setTweak('liveLabel', e.target.value));
-            panel.querySelector('#tw-showLive').addEventListener('change', e => setTweak('showLive', e.target.checked));
-            panel.querySelector('#tw-showWave').addEventListener('change', e => setTweak('showWave', e.target.checked));
-            panel.querySelector('#tw-showFloaters').addEventListener('change', e => setTweak('showFloaters', e.target.checked));
-            panel.querySelector('#tw-parallax').addEventListener('change', e => setTweak('enableParallax', e.target.checked));
-
-            // Close → dismiss + notify host
-            panel.querySelector('#tweaksClose').addEventListener('click', () => {
-                panel.classList.remove('is-open');
-                try { window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); } catch (e) {}
-            });
-
-            // Drag the panel by its head
-            (function makeDraggable() {
-                const head = panel.querySelector('#tweaksHead');
-                let dragging = false, dx = 0, dy = 0;
-                head.addEventListener('pointerdown', (e) => {
-                    dragging = true;
-                    const rect = panel.getBoundingClientRect();
-                    dx = e.clientX - rect.left; dy = e.clientY - rect.top;
-                    panel.style.right = 'auto'; panel.style.bottom = 'auto';
-                    panel.style.left = rect.left + 'px'; panel.style.top = rect.top + 'px';
-                    e.preventDefault();
-                });
-                window.addEventListener('pointermove', (e) => {
-                    if (!dragging) return;
-                    panel.style.left = Math.max(8, Math.min(window.innerWidth - panel.offsetWidth - 8, e.clientX - dx)) + 'px';
-                    panel.style.top  = Math.max(8, Math.min(window.innerHeight - panel.offsetHeight - 8, e.clientY - dy)) + 'px';
-                });
-                window.addEventListener('pointerup', () => dragging = false);
-            })();
-
-            // -------------------- HOST PROTOCOL (Tweaks toolbar toggle) --------------------
-            window.addEventListener('message', (e) => {
-                if (!e || !e.data || typeof e.data !== 'object') return;
-                if (e.data.type === '__activate_edit_mode') {
-                    panel.classList.add('is-open');
-                } else if (e.data.type === '__deactivate_edit_mode') {
-                    panel.classList.remove('is-open');
-                }
-            });
-            // Announce availability AFTER listener is registered
-            try { window.parent.postMessage({ type: '__edit_mode_available' }, '*'); } catch (e) {}
-        })();
-
-        // ============ REVEAL ON SCROLL ============
-        (function initReveal() {
-            const targets = document.querySelectorAll('.care-card, .facility-card, .doc-card, .guide-card, .blog-card-pro, .tracker-panel, .section-header');
-            targets.forEach(el => el.classList.add('reveal'));
-            if (!('IntersectionObserver' in window)) {
-                targets.forEach(el => el.classList.add('is-visible'));
-                return;
-            }
-            const io = new IntersectionObserver(entries => {
-                entries.forEach((e, i) => {
-                    if (e.isIntersecting) {
-                        const delay = (i % 4) * 80;
-                        setTimeout(() => e.target.classList.add('is-visible'), delay);
-                        io.unobserve(e.target);
-                    }
-                });
-            }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
-            targets.forEach(el => io.observe(el));
-        })();
-    </script>
 </body>
 </html>

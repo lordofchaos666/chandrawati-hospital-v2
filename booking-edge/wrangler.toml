@@ -1,0 +1,19 @@
+# Deploys over the existing "chandrawati-email" worker so its Brevo secret is
+# kept and the old open email relay is replaced in one step.
+name = "chandrawati-email"
+main = "worker.js"
+compatibility_date = "2026-05-01"
+
+[vars]
+OPD_API_BASE    = "https://site--backend--pj7dwlvyl857.code.run"
+ALLOWED_ORIGINS = "https://lordofchaos666.github.io"
+SENDER_NAME     = "Chandrawati Hospital"
+# SENDER_EMAIL  = set in the dashboard (the verified Brevo sender address)
+
+# Edge rate limit: 5 booking attempts per visitor IP per 60 s.
+[[ratelimits]]
+name = "BOOKING_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
