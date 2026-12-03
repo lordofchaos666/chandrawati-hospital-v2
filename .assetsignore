@@ -1,0 +1,6 @@
+# Not published by Cloudflare (internal / source files)
+booking-edge
+.gitignore
+.assetsignore
+wrangler.jsonc
+*.md

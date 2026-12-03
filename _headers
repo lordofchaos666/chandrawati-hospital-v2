@@ -1,0 +1,14 @@
+# Security headers for the Cloudflare-hosted site (Workers static assets).
+# These are real HTTP headers — stronger than the <meta> fallback that
+# GitHub Pages is limited to (frame-ancestors / HSTS only work as headers).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://images.pexels.com https://maps.google.com https://*.googleapis.com https://*.gstatic.com; connect-src https://chandrawati-email.drritikchandra.workers.dev; frame-src https://maps.google.com https://www.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

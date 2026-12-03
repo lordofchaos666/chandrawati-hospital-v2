@@ -1,6 +1,13 @@
 // Chandrawati Hospital website script (moved out of index.html so the
 // Content-Security-Policy can forbid inline script).
 
+// Official address of the website. When set, visits to any other copy (the
+// old github.io address) are sent to it, keeping the same page path.
+var SITE_ORIGIN = '';   // e.g. 'https://www.chandrawatihospital.com'
+if (SITE_ORIGIN && location.origin !== SITE_ORIGIN && /github\.io$|workers\.dev$/.test(location.hostname)) {
+    location.replace(SITE_ORIGIN + '/' + location.hash);
+}
+
 // Anti-clickjacking: GitHub Pages cannot send X-Frame-Options /
 // frame-ancestors, so refuse to run inside another site's frame.
 if (window.top !== window.self) {
