@@ -1,0 +1,282 @@
+// Chandrawati Hospital — booking edge Worker (security hardening, Dec 2026)
+//
+// The ONLY server endpoint the public website talks to:
+//
+//   POST /book   { department, patientName, patientPhone, patientEmail?,
+//                  patientAge?, appointmentDate, turnstileToken? }
+//                Header: Idempotency-Key: <uuid v4>
+//
+// What it guarantees:
+//   * The OPD HIS is never reached directly by the public. This Worker calls
+//     OPD with a shared secret (OPD_PROXY_SECRET); OPD refuses anything else
+//     once BOOKING_PROXY_SECRET is set there. Floods land on Cloudflare.
+//   * Strict validation (fixed department list, date window, sizes, formats)
+//     before anything is forwarded; bodies over 4 KB are refused.
+//   * Rate limits per visitor IP at the edge (Cloudflare rate-limit binding
+//     BOOKING_LIMITER when configured, plus a per-isolate fallback), and OPD
+//     applies its own per-IP / per-phone / hospital-wide limits using the real
+//     visitor IP this Worker forwards.
+//   * NO email relay. The confirmation email is built here from a fixed
+//     template, sent only to the address on a booking OPD has just CREATED
+//     (HTTP 201 — a retry gets 200 and no second email), with every field
+//     HTML-escaped. Callers cannot choose the subject, body or a recipient.
+//   * Optional human check: when TURNSTILE_SECRET is set, a valid Cloudflare
+//     Turnstile token is required.
+//   * Everything else -> 404; the old open relay route (POST /) -> 410.
+//
+// Configuration (Cloudflare dashboard → Workers → this worker → Settings):
+//   Secrets:   OPD_PROXY_SECRET   (same value as BOOKING_PROXY_SECRET on OPD)
+//              BREVO_API_KEY      (the existing Brevo key; BREVO_KEY / API_KEY also read)
+//              TURNSTILE_SECRET   (optional)
+//   Variables: OPD_API_BASE       https://site--backend--pj7dwlvyl857.code.run
+//              ALLOWED_ORIGINS    https://lordofchaos666.github.io  (comma-separated)
+//              SENDER_EMAIL       verified Brevo sender, e.g. appointments@…
+//              SENDER_NAME        Chandrawati Hospital
+//   Binding (optional, recommended): rate limiting "BOOKING_LIMITER" (5 / 60 s)
+
+const DEPARTMENTS = ['General Medicine', 'Gynaecology', 'Paediatrics', 'Vaccination'];
+const MAX_BODY_BYTES = 4096;
+const MAX_DAYS_AHEAD = 60;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const NAME_RE = /^[\p{L}\p{M} .'-]{2,80}$/u;
+const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
+const AGE_RE = /^[0-9]{1,3}( ?(y|yr|yrs|years?|m|mo|months?|d|days?))?$/i;
+
+// Fallback limiter (per isolate, best effort) when no binding is configured.
+const recent = new Map();
+function fallbackLimited(ip, limit = 5, windowMs = 60_000) {
+  const now = Date.now();
+  const arr = (recent.get(ip) || []).filter((t) => now - t < windowMs);
+  arr.push(now);
+  recent.set(ip, arr);
+  if (recent.size > 5000) recent.clear();
+  return arr.length > limit;
+}
+
+function allowedOrigins(env) {
+  return String(env.ALLOWED_ORIGINS || 'https://lordofchaos666.github.io')
+    .split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const h = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+  };
+  if (allowedOrigins(env).includes(origin)) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+
+function reply(request, env, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...corsHeaders(request, env),
+    },
+  });
+}
+const fail = (request, env, status, code, message) =>
+  reply(request, env, status, { success: false, error: { code, message } });
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function istToday() {
+  // YYYY-MM-DD in India (UTC+5:30), independent of the edge location.
+  return new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+}
+function addDays(ymd, n) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export function validate(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return 'Invalid request';
+  const allowed = new Set(['department', 'patientName', 'patientPhone', 'patientEmail',
+    'patientAge', 'appointmentDate', 'turnstileToken']);
+  for (const k of Object.keys(b)) if (!allowed.has(k)) return 'Invalid request';
+  if (!DEPARTMENTS.includes(b.department)) return 'Please choose a department from the list';
+  if (typeof b.patientName !== 'string' || !NAME_RE.test(b.patientName.trim()))
+    return 'Please enter the patient name using letters only';
+  const digits = String(b.patientPhone ?? '').replace(/\D/g, '');
+  const ten = digits.length === 12 && digits.startsWith('91') ? digits.slice(2)
+    : digits.length === 11 && digits.startsWith('0') ? digits.slice(1) : digits;
+  if (!/^[6-9]\d{9}$/.test(ten)) return 'Please enter a valid 10-digit mobile number';
+  if (b.patientEmail != null && b.patientEmail !== '' &&
+      (typeof b.patientEmail !== 'string' || !EMAIL_RE.test(b.patientEmail.trim())))
+    return 'Please enter a valid email address';
+  if (b.patientAge != null && b.patientAge !== '' && !AGE_RE.test(String(b.patientAge).trim()))
+    return 'Please enter a valid age';
+  const d = String(b.appointmentDate ?? '');
+  const today = istToday();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today || d > addDays(today, MAX_DAYS_AHEAD))
+    return `Please choose a date between today and ${MAX_DAYS_AHEAD} days ahead`;
+  return null;
+}
+
+export function normalise(b) {
+  const digits = String(b.patientPhone).replace(/\D/g, '');
+  const ten = digits.slice(-10);
+  return {
+    department: b.department,
+    patientName: b.patientName.trim().replace(/\s+/g, ' '),
+    patientPhone: `+91${ten}`,
+    patientEmail: b.patientEmail ? String(b.patientEmail).trim().toLowerCase() : null,
+    patientAge: b.patientAge ? String(b.patientAge).trim() : null,
+    appointmentDate: b.appointmentDate,
+  };
+}
+
+async function verifyTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (typeof token !== 'string' || !token || token.length > 4096) return false;
+  const form = new FormData();
+  form.append('secret', env.TURNSTILE_SECRET);
+  form.append('response', token);
+  if (ip) form.append('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const j = await r.json();
+    return j.success === true;
+  } catch { return false; }
+}
+
+export function confirmationEmail(p, data) {
+  const row = (k, v, shade) =>
+    `<tr${shade ? ' style="background:#f8f7f4;"' : ''}><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;">${k}</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${esc(v)}</td></tr>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e4e2dc;border-radius:10px;overflow:hidden;">
+<div style="background:#0f2549;padding:24px 28px;"><h2 style="color:#ffffff;margin:0;font-size:1.4rem;">Chandrawati Hospital</h2>
+<p style="color:rgba(255,255,255,0.6);margin:4px 0 0;font-size:0.8rem;text-transform:uppercase;">Appointment Confirmation</p></div>
+<div style="padding:28px;"><p style="color:#4a4a52;">Dear <strong>${esc(p.patientName)}</strong>,</p>
+<p style="color:#4a4a52;">Your OPD appointment has been booked. Details below:</p>
+<table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;">
+${row('Department', p.department, true)}${row('Date', data.appointment_date || p.appointmentDate, false)}
+${row('Time Slot', data.slot, true)}${row('Token No.', `#${data.token_number}`, false)}
+</table>
+<p style="color:#4a4a52;font-size:0.85rem;">Please arrive 10 minutes before your time slot.</p>
+<div style="background:#f8f7f4;border-radius:8px;padding:14px 16px;font-size:0.82rem;color:#4a4a52;">GT Road, Barwadda, Dhanbad — 826004<br>+91 77799 70332 | 24/7 Emergency</div>
+<p style="color:#8a8a95;font-size:0.75rem;margin-top:18px;">You received this because this email address was entered when booking an appointment on the Chandrawati Hospital website. If that was not you, please ignore this email.</p>
+</div></div>`;
+  const subject = `Appointment booked — ${p.department} on ${data.appointment_date || p.appointmentDate} | Token #${data.token_number}`;
+  return { subject, html };
+}
+
+async function sendEmail(env, p, data) {
+  const key = env.BREVO_API_KEY || env.BREVO_KEY || env.API_KEY;
+  if (!key || !env.SENDER_EMAIL || !p.patientEmail) return;
+  const { subject, html } = confirmationEmail(p, data);
+  await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { email: env.SENDER_EMAIL, name: env.SENDER_NAME || 'Chandrawati Hospital' },
+      to: [{ email: p.patientEmail, name: p.patientName }],
+      subject,
+      htmlContent: html,
+    }),
+  }).catch(() => {});
+}
+
+async function handleBook(request, env, ctx) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const origin = request.headers.get('Origin') || '';
+  if (!allowedOrigins(env).includes(origin)) return fail(request, env, 403, 'FORBIDDEN', 'Not allowed');
+  if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json'))
+    return fail(request, env, 415, 'BAD_REQUEST', 'Invalid request');
+
+  // Edge rate limit per visitor IP.
+  if (env.BOOKING_LIMITER && typeof env.BOOKING_LIMITER.limit === 'function') {
+    const { success } = await env.BOOKING_LIMITER.limit({ key: `book:${ip}` });
+    if (!success) return fail(request, env, 429, 'BOOKING_RATE_LIMIT', 'Too many booking attempts. Please wait a few minutes and try again.');
+  } else if (fallbackLimited(ip)) {
+    return fail(request, env, 429, 'BOOKING_RATE_LIMIT', 'Too many booking attempts. Please wait a few minutes and try again.');
+  }
+
+  const idem = request.headers.get('Idempotency-Key') || '';
+  if (!UUID_RE.test(idem)) return fail(request, env, 400, 'BAD_REQUEST', 'Invalid request');
+
+  const len = Number(request.headers.get('Content-Length') || '0');
+  if (len > MAX_BODY_BYTES) return fail(request, env, 413, 'BAD_REQUEST', 'Request too large');
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return fail(request, env, 413, 'BAD_REQUEST', 'Request too large');
+  let body;
+  try { body = JSON.parse(raw); } catch { return fail(request, env, 400, 'BAD_REQUEST', 'Invalid request'); }
+
+  const problem = validate(body);
+  if (problem) return fail(request, env, 400, 'VALIDATION_ERROR', problem);
+  if (!(await verifyTurnstile(env, body.turnstileToken, ip)))
+    return fail(request, env, 403, 'HUMAN_CHECK_FAILED', 'Please complete the security check and try again.');
+
+  if (!env.OPD_PROXY_SECRET || !env.OPD_API_BASE)
+    return fail(request, env, 503, 'UNAVAILABLE', 'Online booking is temporarily unavailable. Please call the hospital.');
+
+  const p = normalise(body);
+  let res;
+  try {
+    res = await fetch(`${env.OPD_API_BASE.replace(/\/+$/, '')}/api/v1/online-bookings`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'idempotency-key': idem,
+        'x-booking-proxy-secret': env.OPD_PROXY_SECRET,
+        'x-booking-client-ip': ip,
+      },
+      body: JSON.stringify(p),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    return fail(request, env, 503, 'UNAVAILABLE', 'The hospital system is busy. Please try again in a minute.');
+  }
+
+  let out = null;
+  try { out = await res.json(); } catch { /* ignore */ }
+
+  if (res.status >= 500) {
+    return fail(request, env, 503, 'UNAVAILABLE', 'The hospital system is busy. Please try again in a minute.');
+  }
+  if (!res.ok || !out || !out.success || !out.data) {
+    // Pass through OPD's patient-facing reasons only (full, duplicate, rate limit).
+    const code = out && out.error && out.error.code;
+    const known = ['DEPARTMENT_FULL', 'DUPLICATE_BOOKING', 'BOOKING_RATE_LIMIT', 'BOOKING_BUSY', 'VALIDATION_ERROR'];
+    const message = known.includes(code) && typeof out.error.message === 'string'
+      ? out.error.message.slice(0, 200)
+      : 'We could not confirm your booking. Please try again or call +91 77799 70332.';
+    return fail(request, env, res.status === 429 ? 429 : 400, known.includes(code) ? code : 'BOOKING_FAILED', message);
+  }
+
+  const d = out.data;
+  const data = {
+    token_number: d.token_number,
+    slot: d.slot,
+    appointment_date: d.appointment_date,
+    department: d.department,
+  };
+  // Email only for a booking OPD just created (201), never for a replay (200).
+  if (res.status === 201 && p.patientEmail) ctx.waitUntil(sendEmail(env, p, data));
+  return reply(request, env, 200, { success: true, data: { ...data, email_queued: res.status === 201 && !!p.patientEmail } });
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+    if (url.pathname === '/book' && request.method === 'POST') {
+      try { return await handleBook(request, env, ctx); }
+      catch { return fail(request, env, 500, 'ERROR', 'Something went wrong. Please call the hospital.'); }
+    }
+    if (url.pathname === '/' && request.method === 'POST') {
+      // The old email relay endpoint is permanently gone.
+      return fail(request, env, 410, 'GONE', 'Not available');
+    }
+    return fail(request, env, 404, 'NOT_FOUND', 'Not found');
+  },
+};

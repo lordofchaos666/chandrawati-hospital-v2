@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chandrawati Hospital | Paediatric, Maternity & General Care</title>
-    
-    <!-- Brevo transactional email (replaces EmailJS) -->
+    <!-- Security: the page may only talk to the booking-edge Worker and load the
+         fonts / icons / images / map listed here. GitHub Pages cannot send HTTP
+         security headers, so this policy is declared in the page. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: https://images.pexels.com https://maps.google.com https://*.googleapis.com https://*.gstatic.com; connect-src https://chandrawati-email.drritikchandra.workers.dev; frame-src https://maps.google.com https://www.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3190,6 +3193,7 @@
                     </div>
                     <button onclick="handleLogin()" class="btn-primary" style="width:100%; justify-content:center; font-size:0.95rem; padding:13px 20px;">Login to Portal</button>
                     <p id="login-error" style="color:#dc2626; text-align:center; display:none; font-weight:600; margin-top:12px; font-size:0.85rem;">Patient not found. Please register first.</p>
+                    <p style="color:var(--text-light); text-align:center; margin-top:10px; font-size:0.78rem;"><i class="fas fa-mobile-alt"></i> Your details are saved on <strong>this device only</strong> to speed up booking — not on our servers. On a shared phone or computer, use “Forget me on this device” when you are done.</p>
                 </div>
             </div>
 
@@ -3518,15 +3522,16 @@
             }
         }
 
-        // --- EMAILJS ---
-        // --- EMAIL CONFIG ---
-        // API key is stored securely in a Cloudflare Worker (server-side proxy)
-        // See SETUP.md for deployment instructions
-        const EMAIL_PROXY_URL = 'https://chandrawati-email.drritikchandra.workers.dev';
-        // Bookings recorded directly into the OPD HIS backend (Northflank).
-        // Staff see new bookings under Reception → Online Appointment in the HIS.
-        const BOOKINGS_API_BASE = 'https://site--backend--pj7dwlvyl857.code.run';
-
+        // --- BOOKING ---
+        // The ONLY server this page talks to: the booking-edge Cloudflare Worker
+        // (booking-edge/worker.js). It validates and rate-limits the request,
+        // books it in the OPD HIS with a server-held secret, and sends the
+        // confirmation email itself from a fixed template. The page never sees
+        // an API key and cannot send arbitrary emails.
+        const BOOKING_EDGE_URL = 'https://chandrawati-email.drritikchandra.workers.dev/book';
+        // Optional Cloudflare Turnstile human check. Leave empty unless the
+        // Worker has TURNSTILE_SECRET set — then put the matching site key here.
+        const TURNSTILE_SITE_KEY = '';
         // RFC 4122 v4 UUID — uses crypto.randomUUID when available (always on
         // HTTPS) with a Math.random fallback for older browsers. Same shape
         // either way so the backend's z.string().uuid() accepts both.
@@ -3554,14 +3559,16 @@
             //
             // 20s timeout + one retry covers a Northflank cold-start 503.
             var idemKey = uuidv4();
-            var payload = JSON.stringify({
+            var body = {
                 department: dept,
                 patientName: toName,
                 patientPhone: phone,
                 patientEmail: toEmail || null,
-                patientAge: age || null,
+                patientAge: age ? String(age) : null,
                 appointmentDate: date
-            });
+            };
+            if (TURNSTILE_SITE_KEY) body.turnstileToken = turnstileToken();
+            var payload = JSON.stringify(body);
             function fail(message, userMessage, isFinal) {
                 var e = new Error(message);
                 if (userMessage) e.userMessage = userMessage;
@@ -3571,7 +3578,7 @@
             function attempt(triesLeft) {
                 var ctrl = new AbortController();
                 var timer = setTimeout(function () { ctrl.abort(); }, 20000);
-                return fetch(BOOKINGS_API_BASE + '/api/v1/online-bookings', {
+                return fetch(BOOKING_EDGE_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3591,7 +3598,8 @@
                         }
                         var code = body && body.error && body.error.code;
                         var userMsg;
-                        if (code === 'DEPARTMENT_FULL' || code === 'DUPLICATE_BOOKING') {
+                        if (['DEPARTMENT_FULL', 'DUPLICATE_BOOKING', 'VALIDATION_ERROR', 'BOOKING_BUSY',
+                             'BOOKING_RATE_LIMIT', 'HUMAN_CHECK_FAILED'].indexOf(code) !== -1) {
                             userMsg = body.error.message;
                         } else if (res.status === 429) {
                             userMsg = 'Too many booking attempts. Please wait a few minutes and try again.';
@@ -3611,51 +3619,27 @@
             return attempt(1);
         }
 
-        function sendBrevoEmail(toEmail, toName, dept, date, phone, token, slot) {
-            const htmlContent = `
-                <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e4e2dc;border-radius:10px;overflow:hidden;">
-                    <div style="background:#0f2549;padding:24px 28px;">
-                        <h2 style="color:#ffffff;margin:0;font-size:1.4rem;">Chandrawati Hospital</h2>
-                        <p style="color:rgba(255,255,255,0.6);margin:4px 0 0;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;">Appointment Confirmation</p>
-                    </div>
-                    <div style="padding:28px;">
-                        <p style="color:#4a4a52;font-size:0.95rem;">Dear <strong>${toName}</strong>,</p>
-                        <p style="color:#4a4a52;font-size:0.9rem;">Your OPD appointment has been confirmed. Details below:</p>
-                        <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;">
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Department</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${dept}</td></tr>
-                            <tr><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Date</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${date}</td></tr>
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Time Slot</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${slot}</td></tr>
-                            <tr><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Token No.</td><td style="padding:10px 14px;color:#0e7490;font-weight:700;font-size:1.1rem;">#${token}</td></tr>
-                            <tr style="background:#f8f7f4;"><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;">Contact</td><td style="padding:10px 14px;color:#1c1c1e;">${phone}</td></tr>
-                        </table>
-                        <p style="color:#4a4a52;font-size:0.85rem;margin-top:16px;">Please arrive 10 minutes before your scheduled time slot.</p>
-                        <div style="background:#f8f7f4;border-radius:8px;padding:14px 16px;margin-top:20px;font-size:0.82rem;color:#4a4a52;line-height:1.7;">
-                            📍 GT Road, Barwadda, Dhanbad — 826004<br>
-                            📞 +91 77799 70332 &nbsp;|&nbsp; 24/7 Emergency
-                        </div>
-                    </div>
-                    <div style="background:#0f2549;padding:14px 28px;text-align:center;">
-                        <p style="color:rgba(255,255,255,0.4);font-size:0.75rem;margin:0;">© 2026 Chandrawati Hospital. All rights reserved.</p>
-                    </div>
-                </div>`;
-
-            // Call the secure proxy worker — API key never touches the browser.
-            // Reject on non-2xx so callers can tell a successful send from a
-            // server-side failure; bare fetch only rejects on network errors.
-            return fetch(EMAIL_PROXY_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    toEmail, toName, dept, date, phone,
-                    apptNum: token, slot, htmlContent,
-                    subject: `Appointment Confirmed — ${dept} on ${date} | Token #${token}`
-                })
-            }).then(function (res) {
-                if (!res.ok) throw new Error('email proxy ' + res.status);
-                return res;
+        // Optional Turnstile: render the widget only when a site key is set.
+        function turnstileToken() {
+            var el = document.querySelector('#turnstile-box [name="cf-turnstile-response"]');
+            return el ? el.value : '';
+        }
+        if (TURNSTILE_SITE_KEY) {
+            var ts = document.createElement('script');
+            ts.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+            ts.async = true; ts.defer = true;
+            document.head.appendChild(ts);
+            document.addEventListener('DOMContentLoaded', function () {
+                var btn = document.getElementById('dash-book-btn');
+                if (!btn) return;
+                var box = document.createElement('div');
+                box.id = 'turnstile-box';
+                box.className = 'cf-turnstile';
+                box.setAttribute('data-sitekey', TURNSTILE_SITE_KEY);
+                box.style.margin = '10px 0';
+                btn.parentNode.insertBefore(box, btn);
             });
         }
-
         // --- MODAL LOGIC ---
         function openModal(id) {
             document.getElementById(id).style.display = 'flex';
@@ -3738,7 +3722,16 @@
             if (db[phone]) { currentUser = db[phone]; showDashboard(); }
             else { document.getElementById('login-error').style.display = 'block'; }
         }
-        function handleLogout() { if (!confirm('Log out of the patient portal?')) return; currentUser = null; showAuthView(); switchPortalTab('login'); }
+        function handleLogout() {
+            if (!confirm('Log out of the patient portal?')) return;
+            // Shared devices: offer to remove this patient's saved details.
+            if (currentUser && confirm('Also forget your details on this device? (Recommended on a shared phone or computer.)')) {
+                const db = getDB();
+                delete db[currentUser.phone];
+                saveDB(db);
+            }
+            currentUser = null; showAuthView(); switchPortalTab('login');
+        }
         function renderHistory() {
             const tbody = document.getElementById('history-tbody');
             tbody.innerHTML = '';
@@ -3841,19 +3834,17 @@
             saveDB(db);
             currentUser = db[currentUser.phone];
 
-            // Send the confirmation email with the SAME server token + slot.
-            let emailOk = true;
-            try {
-                await sendBrevoEmail(currentUser.email, currentUser.name, dept, date, currentUser.phone, token, slot);
-            } catch (e) {
-                emailOk = false;
-            }
+            // The booking-edge Worker sends the confirmation email itself, from a
+            // fixed template, for a newly created booking with an email address.
+            const emailOk = !!booking.email_queued;
             const emailEl = document.getElementById('confirm-email');
             if (emailOk) {
                 emailEl.textContent = currentUser.email;
                 emailEl.style.color = 'var(--teal)';
             } else {
-                emailEl.textContent = 'Email could not be sent — please note your token number below.';
+                emailEl.textContent = currentUser.email
+                    ? 'Email confirmation is on its way — please also note your token number below.'
+                    : 'No email address given — please note your token number below.';
                 emailEl.style.color = '#b45309';
             }
 
