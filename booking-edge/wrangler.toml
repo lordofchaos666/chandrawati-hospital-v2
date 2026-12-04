@@ -6,7 +6,7 @@ compatibility_date = "2026-05-01"
 
 [vars]
 OPD_API_BASE    = "https://site--backend--pj7dwlvyl857.code.run"
-ALLOWED_ORIGINS = "https://lordofchaos666.github.io"
+ALLOWED_ORIGINS = "https://chandrawati-hospital.pages.dev"
 SENDER_NAME     = "Chandrawati Hospital"
 # SENDER_EMAIL  = set in the dashboard (the verified Brevo sender address)
 
