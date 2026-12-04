@@ -270,11 +270,23 @@ if (window.top !== window.self) {
             document.body.style.overflow = 'hidden';
         }
         function closeModal(e) {
-            if (e && (e.target.classList.contains('modal-overlay') || e.target.classList.contains('close-btn'))) {
+            if (e && (e.target.classList.contains('modal-overlay') || e.target.closest('.close-btn'))) {
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
-                document.body.style.overflow = 'auto';
             }
+            syncBodyScroll();
         }
+        // Unlock page scroll whenever no modal is left open (covers every close path)
+        function syncBodyScroll() {
+            const anyOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
+            document.body.style.overflow = anyOpen ? 'hidden' : '';
+        }
+        document.addEventListener('click', () => setTimeout(syncBodyScroll, 0));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+                syncBodyScroll();
+            }
+        });
 
         // --- PATIENT PORTAL ---
         const DB_KEY = 'chandrawati_patients_db';
@@ -861,7 +873,7 @@ if (window.top !== window.self) {
         (function () {
             var builtins = {
                 __scroll: function (id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); },
-                __hide: function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; }
+                __hide: function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; syncBodyScroll(); }
             };
             var allowed = { closeModal: closeModal, closeMenu: closeMenu, openPatientPortal: openPatientPortal,
                 toggleMenu: toggleMenu, switchPortalTab: switchPortalTab, openTab: openTab, openModal: openModal,

@@ -2245,7 +2245,10 @@
         .modal-box {
             border-radius: 24px;
             box-shadow: 0 32px 80px -16px rgba(27,42,68,0.35), 0 0 0 1px rgba(27,42,68,0.06);
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
         .modal-header {
             background: linear-gradient(135deg, var(--navy), var(--navy-mid));
@@ -3390,7 +3393,7 @@
     </div>
 
     <!-- =================== SCRIPTS =================== -->
-    <script src="js/site.js"></script>
+    <script src="js/site.js?v=20261204"></script>
 
 </body>
 </html>
