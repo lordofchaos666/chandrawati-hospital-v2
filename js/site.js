@@ -2,7 +2,7 @@
 // Content-Security-Policy can forbid inline script).
 
 // Official address of the website. When set, visits to any other copy (the
-// old github.io address) are sent to it, keeping the same page path.
+// workers.dev / former github.io copies) are sent to it, keeping the page path.
 var SITE_ORIGIN = 'https://chandrawati-hospital.pages.dev';   // official address (Cloudflare Pages)
 if (SITE_ORIGIN && location.origin !== SITE_ORIGIN && /github\.io$|workers\.dev$/.test(location.hostname)) {
     location.replace(SITE_ORIGIN + '/' + location.hash);

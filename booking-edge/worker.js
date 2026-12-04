@@ -29,7 +29,7 @@
 //              BREVO_API_KEY      (the existing Brevo key; BREVO_KEY / API_KEY also read)
 //              TURNSTILE_SECRET   (optional)
 //   Variables: OPD_API_BASE       https://site--backend--pj7dwlvyl857.code.run
-//              ALLOWED_ORIGINS    https://lordofchaos666.github.io  (comma-separated)
+//              ALLOWED_ORIGINS    https://chandrawati-hospital.pages.dev  (comma-separated)
 //              SENDER_EMAIL       verified Brevo sender, e.g. appointments@…
 //              SENDER_NAME        Chandrawati Hospital
 //   Binding (optional, recommended): rate limiting "BOOKING_LIMITER" (5 / 60 s)
@@ -54,7 +54,7 @@ function fallbackLimited(ip, limit = 5, windowMs = 60_000) {
 }
 
 function allowedOrigins(env) {
-  return String(env.ALLOWED_ORIGINS || 'https://lordofchaos666.github.io')
+  return String(env.ALLOWED_ORIGINS || 'https://chandrawati-hospital.pages.dev')
     .split(',').map((s) => s.trim()).filter(Boolean);
 }
 

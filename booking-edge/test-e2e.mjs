@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 //   node booking-edge/test-e2e.mjs
 const { default: worker } = await import(new URL('./worker.js', import.meta.url));
 const SECRET = 's'.repeat(40);
-const ORIGIN = 'https://lordofchaos666.github.io';
+const ORIGIN = 'https://chandrawati-hospital.pages.dev';
 const sent = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
