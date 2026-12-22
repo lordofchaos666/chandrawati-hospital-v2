@@ -295,14 +295,34 @@ if (window.top !== window.self) {
 
         let currentUser = null;
         function getDB() { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; }
+        // YYYY-MM-DD in India (UTC+5:30), n days from today, whatever the device clock zone
+        function indiaDate(n) {
+            return new Date(Date.now() + 5.5 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+        }
+        // "+91 98765 43210", "09876543210" and "9876543210" are the same patient.
+        // Returns '' when it is not an Indian mobile number.
+        function tenDigitPhone(raw) {
+            const d = String(raw).replace(/\D/g, '');
+            const ten = d.length === 12 && d.startsWith('91') ? d.slice(2)
+                : d.length === 11 && d.startsWith('0') ? d.slice(1) : d;
+            return /^[6-9]\d{9}$/.test(ten) ? ten : '';
+        }
+        // The key a patient is saved under (older records may use the number as typed)
+        function findPatientKey(db, raw) {
+            const ten = tenDigitPhone(raw);
+            if (db[raw]) return raw;
+            return ten ? Object.keys(db).find(k => tenDigitPhone(k) === ten) : undefined;
+        }
         function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
 
         function openPatientPortal() {
             document.getElementById('patientPortalModal').style.display = 'flex';
             document.body.style.overflow = 'hidden';
-            // Prevent past-date bookings — set min to today
-            const todayISO = new Date().toISOString().split('T')[0];
-            document.getElementById('book-date').min = todayISO;
+            // Same window the booking Worker accepts: today (India time) to 60 days ahead
+            const dateEl = document.getElementById('book-date');
+            dateEl.min = indiaDate(0);
+            dateEl.max = indiaDate(60);
+            hideBookingFallback();
             if (currentUser) showDashboard();
             else { showAuthView(); switchPortalTab('register'); }
         }
@@ -331,11 +351,19 @@ if (window.top !== window.self) {
         }
         function handleRegister() {
             const name = document.getElementById('reg-name').value.trim();
-            const phone = document.getElementById('reg-phone').value.trim();
+            const typedPhone = document.getElementById('reg-phone').value.trim();
             const age = document.getElementById('reg-age').value.trim();
             const email = document.getElementById('reg-email').value.trim();
-            if (!name || !phone || !age || !email) { document.getElementById('reg-error').style.display = 'block'; return; }
+            const showError = msg => {
+                const el = document.getElementById('reg-error');
+                el.textContent = msg; el.style.display = 'block';
+            };
+            if (!name || !typedPhone || !age) { showError('Please fill in the name, phone number and age.'); return; }
+            if (!tenDigitPhone(typedPhone)) { showError('Please enter a valid 10-digit mobile number.'); return; }
+            if (email && !document.getElementById('reg-email').checkValidity()) { showError('Please check the email address, or leave it empty.'); return; }
+            document.getElementById('reg-error').style.display = 'none';
             let db = getDB();
+            const phone = findPatientKey(db, typedPhone) || tenDigitPhone(typedPhone);
             if (db[phone]) {
                 // Existing patient — ask if they want to update their details
                 const update = confirm('A record already exists for this phone number (' + db[phone].name + '). Update your details?');
@@ -353,9 +381,9 @@ if (window.top !== window.self) {
             showDashboard();
         }
         function handleLogin() {
-            const phone = document.getElementById('login-phone').value.trim();
             let db = getDB();
-            if (db[phone]) { currentUser = db[phone]; showDashboard(); }
+            const phone = findPatientKey(db, document.getElementById('login-phone').value.trim());
+            if (phone) { currentUser = db[phone]; showDashboard(); }
             else { document.getElementById('login-error').style.display = 'block'; }
         }
         function handleLogout() {
@@ -415,12 +443,37 @@ if (window.top !== window.self) {
         // Hospital WhatsApp number — change to your actual number
         const HOSPITAL_WA_NUMBER = '917779970332'; // format: countrycode + number, no +
 
+        function hideBookingFallback() {
+            document.getElementById('booking-fallback').style.display = 'none';
+        }
+        // The booking was not made: say so on the page. When the cause is on the
+        // hospital's side (no reason the family can correct), offer a call or a
+        // ready-written WhatsApp request instead of leaving them stuck.
+        function showBookingFallback(reason, dept, date) {
+            document.getElementById('booking-fallback-text').textContent = reason ||
+                'Online booking is not working right now, so your appointment is NOT booked yet. Please call us, or send this request on WhatsApp and wait for our reply.';
+            document.getElementById('booking-fallback-actions').style.display = reason ? 'none' : 'flex';
+            document.getElementById('booking-fallback-wa').href =
+                `https://wa.me/${HOSPITAL_WA_NUMBER}?text=` + encodeURIComponent(
+                    `*Appointment request (not yet confirmed)*\n\n` +
+                    `Patient: ${currentUser.name}\n` +
+                    `Age: ${currentUser.age}\n` +
+                    `Phone: ${currentUser.phone}\n` +
+                    `Department: ${dept}\n` +
+                    `Preferred date: ${date}\n\n` +
+                    `Online booking was not working. Please confirm a time.`);
+            const box = document.getElementById('booking-fallback');
+            box.style.display = 'block';
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
         async function handleBookVisit() {
             const dept = document.getElementById('book-dept').value;
             const date = document.getElementById('book-date').value;
             const btn = document.getElementById('dash-book-btn');
             if (!dept || !date) { alert('Please select a department and date.'); return; }
 
+            hideBookingFallback();
             btn.innerHTML = 'Processing...';
             btn.disabled = true;
 
@@ -434,10 +487,7 @@ if (window.top !== window.self) {
             } catch (err) {
                 btn.innerHTML = 'Confirm Booking';
                 btn.disabled = false;
-                alert(
-                    (err && err.userMessage) ||
-                    'We could not confirm your booking right now. Please check your internet connection and try again, or call +91 77799 70332.'
-                );
+                showBookingFallback(err && err.userMessage, dept, date);
                 return;
             }
 
@@ -475,12 +525,10 @@ if (window.top !== window.self) {
             const emailOk = !!booking.email_queued;
             const emailEl = document.getElementById('confirm-email');
             if (emailOk) {
-                emailEl.textContent = currentUser.email;
-                emailEl.style.color = 'var(--teal)';
+                emailEl.textContent = 'A confirmation email is on its way to ' + currentUser.email + '.';
+                emailEl.style.color = '';
             } else {
-                emailEl.textContent = currentUser.email
-                    ? 'Email confirmation is on its way — please also note your token number below.'
-                    : 'No email address given — please note your token number below.';
+                emailEl.textContent = 'Please note your token number below.';
                 emailEl.style.color = '#b45309';
             }
 
