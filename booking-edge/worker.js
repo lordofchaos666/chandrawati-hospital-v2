@@ -42,6 +42,16 @@ const NAME_RE = /^[\p{L}\p{M} .'-]{2,80}$/u;
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
 const AGE_RE = /^[0-9]{1,3}( ?(y|yr|yrs|years?|m|mo|months?|d|days?))?$/i;
 
+// Rate-limit key: one IPv6 line owns a whole /64 block (billions of addresses)
+// and could use a new one for every request, so IPv6 is counted per block.
+export function networkKey(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [], right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+}
+
 // Fallback limiter (per isolate, best effort) when no binding is configured.
 const recent = new Map();
 function fallbackLimited(ip, limit = 5, windowMs = 60_000) {
@@ -49,7 +59,7 @@ function fallbackLimited(ip, limit = 5, windowMs = 60_000) {
   const arr = (recent.get(ip) || []).filter((t) => now - t < windowMs);
   arr.push(now);
   recent.set(ip, arr);
-  if (recent.size > 5000) recent.clear();
+  if (recent.size > 5000) for (const [k, v] of recent) if (now - v[v.length - 1] >= windowMs) recent.delete(k);
   return arr.length > limit;
 }
 
@@ -193,9 +203,9 @@ async function handleBook(request, env, ctx) {
 
   // Edge rate limit per visitor IP.
   if (env.BOOKING_LIMITER && typeof env.BOOKING_LIMITER.limit === 'function') {
-    const { success } = await env.BOOKING_LIMITER.limit({ key: `book:${ip}` });
+    const { success } = await env.BOOKING_LIMITER.limit({ key: `book:${networkKey(ip)}` });
     if (!success) return fail(request, env, 429, 'BOOKING_RATE_LIMIT', 'Too many booking attempts. Please wait a few minutes and try again.');
-  } else if (fallbackLimited(ip)) {
+  } else if (fallbackLimited(networkKey(ip))) {
     return fail(request, env, 429, 'BOOKING_RATE_LIMIT', 'Too many booking attempts. Please wait a few minutes and try again.');
   }
 
