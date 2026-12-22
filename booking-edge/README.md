@@ -48,9 +48,9 @@ Brevo key already stored there is reused and the old relay disappears at once.
 ## Optional: Cloudflare Turnstile (human check)
 Create a Turnstile widget for `chandrawati-hospital.pages.dev`, set the Worker secret
 `TURNSTILE_SECRET`, and put the site key in `TURNSTILE_SITE_KEY` in
-`index.html` — both together, or bookings will be refused.
+`js/site.js` — both together, or bookings will be refused.
 
 ## Test
 `node booking-edge/test-e2e.mjs` against a local OPD (see the file header):
-18 checks — origin, validation, relay attempts, oversize, rate limit,
+19 checks — origin, validation, relay attempts, oversize, rate limit (IPv6 too),
 one email per booking, OPD down.

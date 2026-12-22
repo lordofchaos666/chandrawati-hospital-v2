@@ -51,13 +51,17 @@ let limited = 0;
 for (let i = 0; i < 7; i++) { const r = await book({ ...ok, department: 'Vaccination' }, { ip: '203.0.113.99' }); if (r.status === 429) limited++; }
 results.rateLimitedOf7 = limited;
 
+let blockLimited = 0;   // a new IPv6 address of the same line every time
+for (let i = 0; i < 7; i++) { const r = await book({ ...ok, department: 'Vaccination' }, { ip: `2401:4900:1:2::${i + 1}` }); if (r.status === 429) blockLimited++; }
+results.ipv6RateLimitedOf7 = blockLimited;
+
 const downEnv = { ...env, OPD_API_BASE: 'http://127.0.0.1:1' };
 const r = await worker.fetch(new Request('https://edge.example/book', { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN, 'idempotency-key': crypto.randomUUID(), 'cf-connecting-ip': '192.0.2.1' }, body: JSON.stringify(ok) }), downEnv, ctx);
 results.opdDown = r.status;
 console.log(JSON.stringify(results, null, 1));
 
 assert.equal(results.wrongOrigin, 403); assert.equal(results.noIdem, 400); assert.equal(results.relayAttempt, 400);
-assert.equal(results.badDept, 400); assert.equal(results.htmlName, 400); assert.equal(results.badPhone, 400);
+assert.equal(results.badDept, 400); assert.ok(results.ipv6RateLimitedOf7 >= 2); assert.equal(results.htmlName, 400); assert.equal(results.badPhone, 400);
 assert.equal(results.pastDate, 400); assert.equal(results.farDate, 400); assert.equal(results.oversized, 413);
 assert.equal(results.oldRelayRoute, 410); assert.equal(results.valid, 200); assert.equal(results.replay, 200);
 assert.equal(results.emailsSent, 1); assert.equal(results.emailTo, 'parent@example.com'); assert.ok(results.emailNameEscaped);
