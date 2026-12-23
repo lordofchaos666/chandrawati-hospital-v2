@@ -33,6 +33,11 @@
 //              SENDER_EMAIL       verified Brevo sender, e.g. appointments@…
 //              SENDER_NAME        Chandrawati Hospital
 //   Binding (optional, recommended): rate limiting "BOOKING_LIMITER" (5 / 60 s)
+//
+// Also the hospital's OUTSIDE ALERT (scheduled(), every 5 minutes): emails
+// ALERT_EMAILS when a system stops answering or its database is down, and again
+// when it is back. Needs a Cron Trigger, the variable ALERT_EMAILS and the KV
+// binding WATCH_STATE; without them it does nothing. See README.md.
 
 const DEPARTMENTS = ['General Medicine', 'Gynaecology', 'Paediatrics', 'Vaccination'];
 const MAX_BODY_BYTES = 4096;
@@ -273,7 +278,107 @@ async function handleBook(request, env, ctx) {
   return reply(request, env, 200, { success: true, data: { ...data, email_queued: res.status === 201 && !!p.patientEmail } });
 }
 
+// ── Outside alert ────────────────────────────────────────────────────────────
+// /health/alert answers 503 when the database is down, and runs no query while
+// all is well, so checking it does not use up Neon's free hours. Never point
+// this at OPD /health/ready or IPD /api/v1/health: those query every time.
+// `plain` is used while a server does not have /health/alert yet (404).
+const OPD = 'https://site--backend--pj7dwlvyl857.code.run';
+const IPD = 'https://p01--ipdhis--vzk42wqcwmbt.code.run/api/v1';
+const PHARMACY = 'https://site--chandrawati-pharmacy--pj7dwlvyl857.code.run';
+export const TARGETS = [
+  { id: 'opd', name: 'OPD system', url: `${OPD}/health/alert`, plain: `${OPD}/health` },
+  { id: 'ipd', name: 'IPD system', url: `${IPD}/health/alert`, plain: `${IPD}/version` },
+  { id: 'pharmacy', name: 'Pharmacy system', url: `${PHARMACY}/health/alert`, plain: `${PHARMACY}/health` },
+  { id: 'opd-web', name: 'OPD screens', url: 'https://frontend-zeta-five-68.vercel.app' },
+  { id: 'ipd-web', name: 'IPD screens', url: 'https://chandrawati-ipd-his-next-api.vercel.app' },
+  { id: 'pharmacy-web', name: 'Pharmacy screens', url: 'https://chandrawati-pharmacy.vercel.app' },
+  { id: 'website', name: 'Public website', url: 'https://chandrawati-hospital.pages.dev' },
+];
+const FAILS_BEFORE_ALERT = 2;            // two checks in a row, so a restart is not an alarm
+const REMIND_MS = 6 * 3600_000;
+
+async function probe(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'cache-control': 'no-cache' } });
+    const text = r.ok ? '' : (await r.text()).slice(0, 2000);
+    if (r.ok && r.body) await r.body.cancel();
+    return { ok: r.ok, status: r.status, why: text.includes('database_down') ? 'its database is down' : `it answers with error ${r.status}` };
+  } catch {
+    return { ok: false, status: 0, why: 'it does not answer' };
+  }
+}
+
+async function checkTarget(t) {
+  const r = await probe(t.url);
+  return r.status === 404 && t.plain ? probe(t.plain) : r;
+}
+
+/** One system's next state and the email it needs: 'down' | 'still' | 'up' | null. */
+export function step(prev, result, now) {
+  const s = prev || { fails: 0 };
+  if (result.ok) return { state: { fails: 0 }, mail: s.alertedAt ? 'up' : null };
+  const next = { ...s, fails: Math.min(s.fails + 1, FAILS_BEFORE_ALERT), since: s.since || now, why: result.why };
+  if (next.fails < FAILS_BEFORE_ALERT) return { state: next, mail: null };
+  if (!s.alertedAt) return { state: { ...next, alertedAt: now }, mail: 'down' };
+  if (now - s.alertedAt >= REMIND_MS) return { state: { ...next, alertedAt: now }, mail: 'still' };
+  return { state: next, mail: null };
+}
+
+const istTime = (ms) => new Date(ms).toLocaleString('en-IN', {
+  timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+export function alertEmail(events) {
+  const down = events.filter((e) => e.mail !== 'up'), up = events.filter((e) => e.mail === 'up');
+  const names = (l) => l.map((e) => e.name).join(', ');
+  const subject = [
+    down.length ? `${down.every((e) => e.mail === 'still') ? 'STILL DOWN' : 'DOWN'}: ${names(down)}` : '',
+    up.length ? `Back: ${names(up)}` : '',
+  ].filter(Boolean).join(' | ');
+  const li = (e) => e.mail === 'up'
+    ? `<li><b>${esc(e.name)}</b> is working again (was down since ${esc(istTime(e.since))}).</li>`
+    : `<li><b>${esc(e.name)}</b>: ${esc(e.why)}, since about ${esc(istTime(e.since))}.</li>`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">
+<ul>${events.map(li).join('')}</ul>
+${down.length ? '<p><b>Start the paper forms</b> in the downtime folder, and write the start time on the downtime log.</p><p>If the database is down, check the plan and usage at console.neon.tech. If a system does not answer, check the service in Northflank. If the screens are down, check Vercel.</p>' : '<p>Enter the paper records now, following the steps in the downtime folder.</p>'}
+<p style="color:#666;font-size:12px">Automatic alert, Chandrawati Clinic. Checked every 5 minutes from outside the hospital.</p></div>`;
+  return { subject, html };
+}
+
+async function sendAlert(env, events) {
+  const key = env.BREVO_API_KEY || env.BREVO_KEY || env.API_KEY;
+  const to = String(env.ALERT_EMAILS || '').split(',').map((e) => e.trim()).filter((e) => EMAIL_RE.test(e));
+  if (!key || !env.SENDER_EMAIL || !to.length) throw new Error('alert email is not set up');
+  const { subject, html } = alertEmail(events);
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { email: env.SENDER_EMAIL, name: 'Chandrawati system alert' },
+      to: to.map((email) => ({ email })), subject, htmlContent: html,
+    }),
+  });
+  if (!r.ok) throw new Error(`alert email refused (${r.status})`);
+}
+
+export async function runWatch(env, now = Date.now()) {
+  if (!env.WATCH_STATE || !env.ALERT_EMAILS) return;
+  const before = (await env.WATCH_STATE.get('state', 'json')) || {};
+  const results = await Promise.all(TARGETS.map(checkTarget));
+  const after = {}, events = [];
+  TARGETS.forEach((t, i) => {
+    const { state, mail } = step(before[t.id], results[i], now);
+    after[t.id] = state;
+    if (mail) events.push({ name: t.name, mail, why: results[i].why, since: mail === 'up' ? before[t.id].since : state.since });
+  });
+  // Email first: if it fails, the state is not saved and the next run tries again.
+  if (events.length) await sendAlert(env, events);
+  if (JSON.stringify(after) !== JSON.stringify(before)) await env.WATCH_STATE.put('state', JSON.stringify(after));
+}
+
 export default {
+  async scheduled(_event, env) { await runWatch(env); },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') {

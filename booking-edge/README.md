@@ -45,6 +45,37 @@ Brevo key already stored there is reused and the old relay disappears at once.
 5. **Delete the old bookings worker** `chandrawati-bookings` and its D1
    database (export first if you want the old records).
 
+## Outside alert (email when a hospital system goes down)
+
+The same Worker checks OPD, IPD, pharmacy, their screens and the public website
+every 5 minutes and emails you after two failed checks in a row (5 to 10
+minutes), every 6 hours while it lasts, and when it is back. Free, no new
+account. Set up once, Cloudflare dashboard → Workers & Pages →
+`chandrawati-email`:
+
+1. *Edit code* → replace everything with `worker.js` → **Deploy**.
+2. *Storage & Databases → KV* → create a namespace `chandrawati-watch`. Back in
+   the Worker: *Settings → Bindings → Add → KV namespace*, name `WATCH_STATE`,
+   choose `chandrawati-watch`.
+3. *Settings → Variables and Secrets* → Text `ALERT_EMAILS` = the addresses to
+   alert, separated by commas. Add a second person.
+4. *Settings → Triggers → Add → Cron Trigger* → `*/5 * * * *`.
+
+If a system is down when you finish, the first email comes within 10 minutes.
+Check that it is not in spam, and mark the sender as important on your phone.
+
+**What it catches:** a server or website that is down, and a database that is
+down (including a used-up Neon allowance) once the server has noticed: within
+minutes while staff are using it, up to about an hour when nobody is. Database
+detection needs the servers to have `/health/alert`; until then only a server
+that stops answering is caught.
+
+**What it does not catch:** the hospital's own internet or power, a slow system,
+a wrong result on a screen, one system not reaching another (the GitHub
+*Sync health* check covers that), or an outage at Cloudflare or Brevo.
+
+Test: `node --test booking-edge/watch.test.mjs`
+
 ## Optional: Cloudflare Turnstile (human check)
 Create a Turnstile widget for `chandrawati-hospital.pages.dev`, set the Worker secret
 `TURNSTILE_SECRET`, and put the site key in `TURNSTILE_SITE_KEY` in

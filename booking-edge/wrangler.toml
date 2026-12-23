@@ -17,3 +17,11 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 5
   period = 60
+
+# Outside alert, every 5 minutes. Before deploying from a terminal, also add the
+# KV namespace here (its id is in the dashboard), or the deploy removes it:
+# [[kv_namespaces]]
+# binding = "WATCH_STATE"
+# id = "…"
+[triggers]
+crons = ["*/5 * * * *"]
