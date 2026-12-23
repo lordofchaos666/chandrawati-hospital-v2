@@ -3138,7 +3138,7 @@
                         <div class="ql-icon"><i class="fas fa-syringe" style="color:var(--gold)"></i></div>
                         <div>
                             <div class="ql-text">Vaccine Schedule</div>
-                            <div class="ql-sub">IAP 2024 Guidelines</div>
+                            <div class="ql-sub">Birth to 18 years</div>
                         </div>
                     </div>
                     <div class="quick-link-item" data-act='[["__scroll",["trackers"]]]'>
@@ -3276,24 +3276,38 @@
                 <button class="close-btn" data-act='[["__hide",["modal-iap-schedule"]]]'>&times;</button>
             </div>
             <div class="modal-body">
-                <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:20px;">As per Indian Academy of Pediatrics (IAP) Recommended Schedule 2024</p>
+                <!-- Keep in step with the signed schedule: vaccine_schedule in chandrawati-hub-db
+                     (migrations 023 + 027, signed off 13 Dec 2026). Change it there first. -->
+                <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:20px;">Based on the Indian Academy of Pediatrics (IAP) schedule published in February 2024, with Japanese encephalitis from the national programme.</p>
                 <div style="overflow-x:auto; border-radius:var(--radius-sm); border:1px solid var(--border);">
                     <table class="iap-table">
                         <thead><tr><th>Age</th><th>Vaccines Due</th></tr></thead>
                         <tbody>
-                            <tr><td><strong>At Birth</strong></td><td>BCG, OPV-0, Hepatitis B-1</td></tr>
-                            <tr><td><strong>6 Weeks</strong></td><td>DTwP/DTaP-1, IPV-1, Hep B-2, Hib-1, Rota-1, PCV-1</td></tr>
-                            <tr><td><strong>10 Weeks</strong></td><td>DTwP/DTaP-2, IPV-2, Hib-2, Rota-2, PCV-2</td></tr>
-                            <tr><td><strong>14 Weeks</strong></td><td>DTwP/DTaP-3, IPV-3, Hib-3, Rota-3, PCV-3</td></tr>
-                            <tr><td><strong>6 Months</strong></td><td>Influenza-1, Typhoid Conjugate (TCV)</td></tr>
-                            <tr><td><strong>9 Months</strong></td><td>MMR-1</td></tr>
-                            <tr><td><strong>12 Months</strong></td><td>Hepatitis A-1</td></tr>
-                            <tr><td><strong>15 Months</strong></td><td>MMR-2, Varicella-1, PCV Booster</td></tr>
-                            <tr><td><strong>16–24 Months</strong></td><td>DTwP/DTaP-B1, IPV-B1, Hib-B1</td></tr>
-                            <tr><td><strong>4–6 Years</strong></td><td>DTwP/DTaP-B2, MMR-3</td></tr>
-                            <tr><td><strong>10–12 Years</strong></td><td>Tdap, HPV (Girls)</td></tr>
+                            <tr><td><strong>At Birth</strong></td><td>BCG, OPV (birth dose), Hepatitis B&#8209;1</td></tr>
+                            <tr><td><strong>6 Weeks</strong></td><td>DTwP/DTaP&#8209;1, IPV&#8209;1, Hepatitis B&#8209;2, Hib&#8209;1, Rotavirus&#8209;1, PCV&#8209;1</td></tr>
+                            <tr><td><strong>10 Weeks</strong></td><td>DTwP/DTaP&#8209;2, IPV&#8209;2, Hepatitis B&#8209;3, Hib&#8209;2, Rotavirus&#8209;2, PCV&#8209;2</td></tr>
+                            <tr><td><strong>14 Weeks</strong></td><td>DTwP/DTaP&#8209;3, IPV&#8209;3, Hepatitis B&#8209;4&nbsp;<sup>1</sup>, Hib&#8209;3, Rotavirus&#8209;3&nbsp;<sup>2</sup>, PCV&#8209;3</td></tr>
+                            <tr><td><strong>6 Months</strong></td><td>Influenza&#8209;1, Typhoid Conjugate (TCV, 6–9 months)</td></tr>
+                            <tr><td><strong>7 Months</strong></td><td>Influenza&#8209;2</td></tr>
+                            <tr><td><strong>9 Months</strong></td><td>MMR&#8209;1, Japanese Encephalitis&#8209;1&nbsp;<sup>3</sup></td></tr>
+                            <tr><td><strong>12 Months</strong></td><td>Hepatitis A&#8209;1</td></tr>
+                            <tr><td><strong>15 Months</strong></td><td>MMR&#8209;2, Varicella&#8209;1, PCV Booster</td></tr>
+                            <tr><td><strong>16–18 Months</strong></td><td>DTwP/DTaP Booster&#8209;1, IPV Booster&#8209;1, Hib Booster, Japanese Encephalitis&#8209;2&nbsp;<sup>3</sup></td></tr>
+                            <tr><td><strong>18 Months</strong></td><td>Hepatitis A&#8209;2&nbsp;<sup>4</sup>, Varicella&#8209;2 (3–6 months after dose 1)</td></tr>
+                            <tr><td><strong>Every Year until 5 Years</strong></td><td>Influenza (once a year, before the monsoon)</td></tr>
+                            <tr><td><strong>4–6 Years</strong></td><td>DTwP/DTaP Booster&#8209;2, IPV Booster&#8209;2, MMR&#8209;3</td></tr>
+                            <tr><td><strong>9–14 Years</strong></td><td>HPV&#8209;1, then HPV&#8209;2 six months later</td></tr>
+                            <tr><td><strong>10–12 Years</strong></td><td>Tdap</td></tr>
+                            <tr><td><strong>16–18 Years</strong></td><td>Td</td></tr>
                         </tbody>
                     </table>
+                </div>
+                <div style="font-size:0.82rem; color:var(--text-mid); line-height:1.7; margin-top:16px;">
+                    <p><sup>1</sup> The fourth hepatitis B dose is given when a combination vaccine is used.</p>
+                    <p><sup>2</sup> The third rotavirus dose is only for 3-dose brands. The first dose must be given by 15 weeks of age and all doses by 8 months.</p>
+                    <p><sup>3</sup> In districts where Japanese encephalitis is common.</p>
+                    <p><sup>4</sup> For the inactivated vaccine. The live hepatitis A vaccine is a single dose.</p>
+                    <p style="margin-top:8px;">Your doctor may adjust this plan for your child. If a dose was missed, bring the vaccination card and we will plan the catch-up.</p>
                 </div>
             </div>
         </div>
