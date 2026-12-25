@@ -153,9 +153,9 @@ if (window.top !== window.self) {
         // confirmation email itself from a fixed template. The page never sees
         // an API key and cannot send arbitrary emails.
         const BOOKING_EDGE_URL = 'https://chandrawati-email.drritikchandra.workers.dev/book';
-        // Optional Cloudflare Turnstile human check. Leave empty unless the
-        // Worker has TURNSTILE_SECRET set — then put the matching site key here.
-        const TURNSTILE_SITE_KEY = '';
+        // Cloudflare Turnstile human check (public site key). Leave empty unless the
+        // Worker has TURNSTILE_SECRET set: set both or neither, or bookings fail.
+        const TURNSTILE_SITE_KEY = '0x4AAAAAAGf_jSTwC799IteK';
         // RFC 4122 v4 UUID — uses crypto.randomUUID when available (always on
         // HTTPS) with a Math.random fallback for older browsers. Same shape
         // either way so the backend's z.string().uuid() accepts both.
@@ -191,15 +191,28 @@ if (window.top !== window.self) {
                 patientAge: age ? String(age) : null,
                 appointmentDate: date
             };
-            if (TURNSTILE_SITE_KEY) body.turnstileToken = turnstileToken();
-            var payload = JSON.stringify(body);
             function fail(message, userMessage, isFinal) {
                 var e = new Error(message);
                 if (userMessage) e.userMessage = userMessage;
                 e.isFinal = !!isFinal;   // final = don't retry (4xx / rejected)
                 return e;
             }
+            function humanCheckFailed() {
+                var e = fail('human check failed', 'Your appointment is NOT booked yet, because the security check was not completed. Please try again, or call or WhatsApp us.', true);
+                e.offerCall = true;
+                return e;
+            }
             function attempt(triesLeft) {
+                if (!TURNSTILE_SITE_KEY) return send(triesLeft);
+                // A human-check token works once, so every try needs a new one.
+                return humanCheck.take().then(function (token) {
+                    body.turnstileToken = token;
+                    return send(triesLeft);
+                }, function () {
+                    throw humanCheckFailed();
+                });
+            }
+            function send(triesLeft) {
                 var ctrl = new AbortController();
                 var timer = setTimeout(function () { ctrl.abort(); }, 20000);
                 return fetch(BOOKING_EDGE_URL, {
@@ -208,7 +221,7 @@ if (window.top !== window.self) {
                         'Content-Type': 'application/json',
                         'Idempotency-Key': idemKey
                     },
-                    body: payload,
+                    body: JSON.stringify(body),
                     signal: ctrl.signal
                 }).then(function (res) {
                     clearTimeout(timer);
@@ -221,9 +234,10 @@ if (window.top !== window.self) {
                             return body.data;            // { token_number, slot, ... }
                         }
                         var code = body && body.error && body.error.code;
+                        if (code === 'HUMAN_CHECK_FAILED') throw humanCheckFailed();
                         var userMsg;
                         if (['DEPARTMENT_FULL', 'DUPLICATE_BOOKING', 'VALIDATION_ERROR', 'BOOKING_BUSY',
-                             'BOOKING_RATE_LIMIT', 'HUMAN_CHECK_FAILED'].indexOf(code) !== -1) {
+                             'BOOKING_RATE_LIMIT'].indexOf(code) !== -1) {
                             userMsg = body.error.message;
                         } else if (res.status === 429) {
                             userMsg = 'Too many booking attempts. Please wait a few minutes and try again.';
@@ -243,27 +257,50 @@ if (window.top !== window.self) {
             return attempt(1);
         }
 
-        // Optional Turnstile: render the widget only when a site key is set.
-        function turnstileToken() {
-            var el = document.querySelector('#turnstile-box [name="cf-turnstile-response"]');
-            return el ? el.value : '';
-        }
-        if (TURNSTILE_SITE_KEY) {
-            var ts = document.createElement('script');
-            ts.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-            ts.async = true; ts.defer = true;
-            document.head.appendChild(ts);
-            document.addEventListener('DOMContentLoaded', function () {
+        // Turnstile human check, shown above the booking button when a site key is set.
+        var humanCheck = (function () {
+            var token = '', widget = null, waiting = [];
+            if (TURNSTILE_SITE_KEY) {
                 var btn = document.getElementById('dash-book-btn');
-                if (!btn) return;
                 var box = document.createElement('div');
                 box.id = 'turnstile-box';
-                box.className = 'cf-turnstile';
-                box.setAttribute('data-sitekey', TURNSTILE_SITE_KEY);
                 box.style.margin = '10px 0';
                 btn.parentNode.insertBefore(box, btn);
-            });
-        }
+                var ts = document.createElement('script');
+                ts.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                ts.async = true;
+                ts.onload = function () {
+                    widget = window.turnstile.render(box, {
+                        sitekey: TURNSTILE_SITE_KEY,
+                        callback: function (t) {
+                            token = t;
+                            var next = waiting.shift();
+                            if (next) next();
+                        },
+                        'expired-callback': function () { token = ''; }
+                    });
+                };
+                document.head.appendChild(ts);
+            }
+            // Hands out the token once and asks for the next one; waits up to 30 s.
+            function take() {
+                return new Promise(function (resolve, reject) {
+                    function give() {
+                        clearTimeout(timer);
+                        var t = token;
+                        token = '';
+                        window.turnstile.reset(widget);
+                        resolve(t);
+                    }
+                    var timer = setTimeout(function () {
+                        waiting.splice(waiting.indexOf(give), 1);
+                        reject(new Error('no token'));
+                    }, 30000);
+                    if (token) give(); else waiting.push(give);
+                });
+            }
+            return { take: take };
+        })();
         // --- MODAL LOGIC ---
         function openModal(id) {
             document.getElementById(id).style.display = 'flex';
@@ -449,10 +486,10 @@ if (window.top !== window.self) {
         // The booking was not made: say so on the page. When the cause is on the
         // hospital's side (no reason the family can correct), offer a call or a
         // ready-written WhatsApp request instead of leaving them stuck.
-        function showBookingFallback(reason, dept, date) {
+        function showBookingFallback(reason, dept, date, offerCall) {
             document.getElementById('booking-fallback-text').textContent = reason ||
                 'Online booking is not working right now, so your appointment is NOT booked yet. Please call us, or send this request on WhatsApp and wait for our reply.';
-            document.getElementById('booking-fallback-actions').style.display = reason ? 'none' : 'flex';
+            document.getElementById('booking-fallback-actions').style.display = reason && !offerCall ? 'none' : 'flex';
             document.getElementById('booking-fallback-wa').href =
                 `https://wa.me/${HOSPITAL_WA_NUMBER}?text=` + encodeURIComponent(
                     `*Appointment request (not yet confirmed)*\n\n` +
@@ -487,7 +524,7 @@ if (window.top !== window.self) {
             } catch (err) {
                 btn.innerHTML = 'Confirm Booking';
                 btn.disabled = false;
-                showBookingFallback(err && err.userMessage, dept, date);
+                showBookingFallback(err && err.userMessage, dept, date, err && err.offerCall);
                 return;
             }
 
