@@ -163,13 +163,16 @@ async function verifyTurnstile(env, token, ip) {
   } catch { return false; }
 }
 
+/** A dot is always followed by a space in a printed name ("Dr. A. Kumar"). */
+export const printedName = (s) => String(s ?? '').replace(/\.(?=\S)/g, '. ').replace(/\s+/g, ' ').trim();
+
 export function confirmationEmail(p, data) {
   const row = (k, v, shade) =>
     `<tr${shade ? ' style="background:#f8f7f4;"' : ''}><td style="padding:10px 14px;color:#8a8a95;font-weight:600;text-transform:uppercase;font-size:0.75rem;">${k}</td><td style="padding:10px 14px;color:#1c1c1e;font-weight:600;">${esc(v)}</td></tr>`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e4e2dc;border-radius:10px;overflow:hidden;">
 <div style="background:#0f2549;padding:24px 28px;"><h2 style="color:#ffffff;margin:0;font-size:1.4rem;">Chandrawati Hospital</h2>
 <p style="color:rgba(255,255,255,0.6);margin:4px 0 0;font-size:0.8rem;text-transform:uppercase;">Appointment Confirmation</p></div>
-<div style="padding:28px;"><p style="color:#4a4a52;">Dear <strong>${esc(p.patientName)}</strong>,</p>
+<div style="padding:28px;"><p style="color:#4a4a52;">Dear <strong>${esc(printedName(p.patientName))}</strong>,</p>
 <p style="color:#4a4a52;">Your OPD appointment has been booked. Details below:</p>
 <table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;">
 ${row('Department', p.department, true)}${row('Date', data.appointment_date || p.appointmentDate, false)}
@@ -192,11 +195,30 @@ async function sendEmail(env, p, data) {
     headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       sender: { email: env.SENDER_EMAIL, name: env.SENDER_NAME || 'Chandrawati Hospital' },
-      to: [{ email: p.patientEmail, name: p.patientName }],
+      to: [{ email: p.patientEmail, name: printedName(p.patientName) }],
       subject,
       htmlContent: html,
     }),
   }).catch(() => {});
+}
+
+/** The body as text, or null when it is longer than max. */
+export async function readBody(request, max) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(all);
 }
 
 async function handleBook(request, env, ctx) {
@@ -219,8 +241,8 @@ async function handleBook(request, env, ctx) {
 
   const len = Number(request.headers.get('Content-Length') || '0');
   if (len > MAX_BODY_BYTES) return fail(request, env, 413, 'BAD_REQUEST', 'Request too large');
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return fail(request, env, 413, 'BAD_REQUEST', 'Request too large');
+  const raw = await readBody(request, MAX_BODY_BYTES);
+  if (raw === null) return fail(request, env, 413, 'BAD_REQUEST', 'Request too large');
   let body;
   try { body = JSON.parse(raw); } catch { return fail(request, env, 400, 'BAD_REQUEST', 'Invalid request'); }
 
