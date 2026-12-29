@@ -100,6 +100,7 @@ If the site gets another address, add it to the widget's hostnames and to
 `ALLOWED_ORIGINS`.
 
 ## Test
+`node --test booking-edge/worker.test.mjs` (no network needed), and
 `node booking-edge/test-e2e.mjs` against a local OPD (see the file header):
 19 checks — origin, validation, relay attempts, oversize, rate limit (IPv6 too),
 one email per booking, OPD down.
