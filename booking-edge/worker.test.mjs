@@ -46,3 +46,39 @@ test('a booking goes to OPD as typed and the email is sent once', async () => {
     assert.equal(opd.length, 1);
   } finally { globalThis.fetch = real; }
 });
+
+// Second deep review, 1 Jan 2027: these reached the appointment list before.
+async function tryBooking(change, turnstile) {
+  const real = globalThis.fetch;
+  let reached = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('siteverify')) return Response.json(turnstile);
+    reached++;
+    return Response.json({ success: true, data: { token_number: 1, slot: '10:00', appointment_date: booking.appointmentDate, department: 'Paediatrics' } }, { status: 200 });
+  };
+  try {
+    const res = await worker.fetch(new Request('https://edge.example/book', {
+      method: 'POST', body: JSON.stringify({ ...booking, turnstileToken: 't', ...change }),
+      headers: { 'content-type': 'application/json', origin: ORIGIN, 'idempotency-key': crypto.randomUUID(), 'cf-connecting-ip': `10.1.1.${++tryBooking.n}` },
+    }), { OPD_PROXY_SECRET: 's'.repeat(40), OPD_API_BASE: 'http://opd.test', ...(turnstile && { TURNSTILE_SECRET: 'x' }) }, { waitUntil() {} });
+    return [res.status, reached];
+  } finally { globalThis.fetch = real; }
+}
+tryBooking.n = 0;
+
+test('a name that prints as nothing, or as a smear, is refused; real names pass', async () => {
+  for (const n of ['\u3164\u3164', '....', '\u0301\u0301', 'A' + '\u0301'.repeat(40)]) assert.deepEqual(await tryBooking({ patientName: n }), [400, 0], JSON.stringify(n));
+  for (const n of ['श्रीमती क्षितिज', "D'Souza-Rao", 'محمد', 'José']) assert.deepEqual(await tryBooking({ patientName: n }), [200, 1], n);
+});
+
+test('a date that does not exist is refused', async () => {
+  const [y, m] = day(20).split('-').map(Number);
+  assert.deepEqual(await tryBooking({ appointmentDate: `${m === 12 ? y + 1 : y}-02-30` }), [400, 0]);
+  assert.deepEqual(await tryBooking({ appointmentDate: [day(1)] }), [400, 0]);
+});
+
+test('a human check solved on another site does not count', async () => {
+  assert.deepEqual(await tryBooking({}, { success: true, hostname: 'chandrawati-hospital.pages.dev' }), [200, 1]);
+  assert.deepEqual(await tryBooking({}, { success: true, hostname: 'evil.example' }), [403, 0]);
+  assert.deepEqual(await tryBooking({}, { success: true }), [403, 0]);
+});

@@ -1,0 +1,8 @@
+# This repository's own files are not pages of the site. Cloudflare Pages does not
+# read .assetsignore, so without these lines anyone could open them.
+/booking-edge /404 302
+/booking-edge/* /404 302
+/.github/* /404 302
+/.gitignore /404 302
+/.assetsignore /404 302
+/wrangler.jsonc /404 302
