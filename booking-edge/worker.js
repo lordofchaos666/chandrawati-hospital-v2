@@ -44,6 +44,10 @@ const MAX_BODY_BYTES = 4096;
 const MAX_DAYS_AHEAD = 60;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NAME_RE = /^[\p{L}\p{M} .'-]{2,80}$/u;
+// Letters that print as nothing (Hangul fillers) and towers of stacked accents:
+// a name made of them reaches the appointment list and the email as a blank or a smear.
+const ODD_NAME_RE = /[\u115F\u1160\u3164\uFFA0\u034F\u17B4\u17B5\uFE00-\uFE0F]|\p{M}{5,}/u;
+const isName = (s) => NAME_RE.test(s) && /\p{L}/u.test(s) && !ODD_NAME_RE.test(s);
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[A-Za-z]{2,24}$/;
 const AGE_RE = /^[0-9]{1,3}( ?(y|yr|yrs|years?|m|mo|months?|d|days?))?$/i;
 
@@ -62,7 +66,7 @@ const recent = new Map();
 function fallbackLimited(ip, limit = 5, windowMs = 60_000) {
   const now = Date.now();
   const arr = (recent.get(ip) || []).filter((t) => now - t < windowMs);
-  arr.push(now);
+  if (arr.length <= limit) arr.push(now);   // a flood may not grow the list
   recent.set(ip, arr);
   if (recent.size > 5000) for (const [k, v] of recent) if (now - v[v.length - 1] >= windowMs) recent.delete(k);
   return arr.length > limit;
@@ -118,7 +122,7 @@ export function validate(b) {
     'patientAge', 'appointmentDate', 'turnstileToken']);
   for (const k of Object.keys(b)) if (!allowed.has(k)) return 'Invalid request';
   if (!DEPARTMENTS.includes(b.department)) return 'Please choose a department from the list';
-  if (typeof b.patientName !== 'string' || !NAME_RE.test(b.patientName.trim()))
+  if (typeof b.patientName !== 'string' || !isName(b.patientName.trim()))
     return 'Please enter the patient name using letters only';
   const digits = String(b.patientPhone ?? '').replace(/\D/g, '');
   const ten = digits.length === 12 && digits.startsWith('91') ? digits.slice(2)
@@ -131,7 +135,8 @@ export function validate(b) {
     return 'Please enter a valid age';
   const d = String(b.appointmentDate ?? '');
   const today = istToday();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today || d > addDays(today, MAX_DAYS_AHEAD))
+  const real = typeof b.appointmentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+  if (!real || d < today || d > addDays(today, MAX_DAYS_AHEAD))
     return `Please choose a date between today and ${MAX_DAYS_AHEAD} days ahead`;
   return null;
 }
@@ -157,9 +162,10 @@ async function verifyTurnstile(env, token, ip) {
   form.append('response', token);
   if (ip) form.append('remoteip', ip);
   try {
-    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
     const j = await r.json();
-    return j.success === true;
+    // A token solved on another page does not count (Cloudflare reports where it was solved).
+    return j.success === true && allowedOrigins(env).some((o) => URL.canParse(o) && new URL(o).hostname === j.hostname);
   } catch { return false; }
 }
 
@@ -199,6 +205,7 @@ async function sendEmail(env, p, data) {
       subject,
       htmlContent: html,
     }),
+    signal: AbortSignal.timeout(20_000),
   }).catch(() => {});
 }
 
@@ -379,6 +386,7 @@ async function sendAlert(env, events) {
       sender: { email: env.SENDER_EMAIL, name: 'Chandrawati system alert' },
       to: to.map((email) => ({ email })), subject, htmlContent: html,
     }),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!r.ok) throw new Error(`alert email refused (${r.status})`);
 }

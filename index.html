@@ -1466,181 +1466,6 @@
             .hero-wave { bottom: 56px; height: 30px; }
         }
 
-        /* =================== TWEAKS PANEL =================== */
-        .tweaks-panel {
-            position: fixed;
-            right: 20px; bottom: 20px;
-            z-index: 9998;
-            width: 280px;
-            background: rgba(15,37,73,0.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 14px;
-            color: white;
-            font-family: 'DM Sans', sans-serif;
-            box-shadow: 0 18px 50px rgba(0,0,0,0.45);
-            display: none;
-            flex-direction: column;
-            max-height: calc(100vh - 40px);
-            overflow: hidden;
-        }
-        .tweaks-panel.is-open { display: flex; }
-        .tweaks-head {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 12px 14px;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
-            cursor: move;
-            user-select: none;
-        }
-        .tweaks-head h4 {
-            font-family: 'DM Sans', sans-serif;
-            font-size: 0.78rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.92);
-            font-weight: 700;
-            margin: 0;
-        }
-        .tweaks-close {
-            background: transparent; border: none; color: rgba(255,255,255,0.7);
-            font-size: 1rem; cursor: pointer; padding: 4px 8px; border-radius: 6px;
-            transition: 0.15s;
-        }
-        .tweaks-close:hover { color: white; background: rgba(255,255,255,0.08); }
-        .tweaks-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-        .tweak-section {
-            display: flex; flex-direction: column; gap: 8px;
-        }
-        .tweak-section-title {
-            font-size: 0.6rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: rgba(255,255,255,0.5);
-            font-weight: 700;
-            margin-bottom: 2px;
-        }
-        .tweak-row { display: flex; flex-direction: column; gap: 5px; }
-        .tweak-label {
-            font-size: 0.72rem;
-            color: rgba(255,255,255,0.78);
-            font-weight: 500;
-        }
-        .tweak-input,
-        .tweak-select,
-        .tweak-textarea {
-            background: rgba(0,0,0,0.28);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 7px;
-            color: white;
-            font-family: inherit;
-            font-size: 0.78rem;
-            padding: 7px 10px;
-            outline: none;
-            transition: 0.15s;
-        }
-        .tweak-input:focus, .tweak-select:focus, .tweak-textarea:focus {
-            border-color: rgba(34,211,238,0.6);
-            box-shadow: 0 0 0 2px rgba(34,211,238,0.18);
-        }
-        .tweak-radio-group {
-            display: flex;
-            background: rgba(0,0,0,0.28);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 7px;
-            padding: 2px;
-            gap: 2px;
-        }
-        .tweak-radio-btn {
-            flex: 1;
-            background: transparent; border: none;
-            color: rgba(255,255,255,0.65);
-            font-size: 0.7rem;
-            font-weight: 600;
-            padding: 6px 4px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: 0.15s;
-            font-family: inherit;
-            white-space: nowrap;
-        }
-        .tweak-radio-btn:hover { color: white; }
-        .tweak-radio-btn.is-active {
-            background: var(--teal);
-            color: white;
-            box-shadow: 0 1px 6px rgba(14,116,144,0.4);
-        }
-        .tweak-toggle {
-            display: flex; align-items: center; justify-content: space-between;
-            cursor: pointer;
-            padding: 4px 0;
-        }
-        .tweak-toggle input { display: none; }
-        .tweak-toggle-switch {
-            width: 32px; height: 18px;
-            background: rgba(255,255,255,0.18);
-            border-radius: 999px;
-            position: relative;
-            transition: 0.18s;
-            flex-shrink: 0;
-        }
-        .tweak-toggle-switch::after {
-            content: ''; position: absolute;
-            top: 2px; left: 2px;
-            width: 14px; height: 14px;
-            background: white;
-            border-radius: 50%;
-            transition: 0.18s;
-        }
-        .tweak-toggle input:checked + .tweak-toggle-switch {
-            background: var(--teal);
-        }
-        .tweak-toggle input:checked + .tweak-toggle-switch::after {
-            left: 16px;
-        }
-        .tweak-swatches { display: flex; gap: 6px; }
-        .tweak-sw {
-            width: 26px; height: 26px;
-            border-radius: 7px;
-            border: 2px solid rgba(255,255,255,0.18);
-            cursor: pointer;
-            padding: 0;
-            transition: 0.15s;
-        }
-        .tweak-sw:hover { transform: scale(1.08); border-color: rgba(255,255,255,0.45); }
-        .tweak-sw.is-active {
-            border-color: var(--teal-light);
-            box-shadow: 0 0 0 2px rgba(34,211,238,0.3);
-        }
-        .tweak-imgs { display: flex; gap: 6px; flex-wrap: wrap; }
-        .tweak-img-btn {
-            flex: 1; min-width: 70px;
-            padding: 6px;
-            background: rgba(0,0,0,0.28);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 7px;
-            cursor: pointer;
-            transition: 0.15s;
-            display: flex; flex-direction: column; align-items: center; gap: 4px;
-        }
-        .tweak-img-btn img {
-            width: 100%;
-            height: 38px;
-            object-fit: cover;
-            border-radius: 4px;
-            display: block;
-        }
-        .tweak-img-btn span {
-            font-size: 0.62rem;
-            color: rgba(255,255,255,0.7);
-            font-weight: 500;
-        }
-        .tweak-img-btn:hover { border-color: rgba(255,255,255,0.3); }
-        .tweak-img-btn.is-active {
-            border-color: var(--teal-light);
-            box-shadow: 0 0 0 1px rgba(34,211,238,0.3);
-        }
-        .tweak-img-btn.is-active span { color: white; }
         #hero3DFrame::before {
             content: ''; position: absolute; inset: 0;
             background: radial-gradient(circle at 30% 30%, rgba(34,211,238,0.08), transparent 60%),
@@ -3418,7 +3243,7 @@
             <div id="booking-summary" style="background:var(--offwhite); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin:16px 0; text-align:left; font-size:0.85rem; color:var(--text-mid); line-height:1.8;"></div>
 
             <!-- WhatsApp button -->
-            <a id="wa-link" href="#" target="_blank"
+            <a id="wa-link" href="#" target="_blank" rel="noopener noreferrer"
                style="display:inline-flex; align-items:center; gap:10px; background:#25D366; color:white; padding:12px 24px; border-radius:8px; font-weight:600; font-size:0.92rem; text-decoration:none; margin-bottom:12px; width:100%; justify-content:center; box-sizing:border-box;">
                 <i class="fab fa-whatsapp" style="font-size:1.3rem;"></i> Send via WhatsApp
             </a>
@@ -3430,7 +3255,7 @@
     </div>
 
     <!-- =================== SCRIPTS =================== -->
-    <script src="js/site.js?v=20261225"></script>
+    <script src="js/site.js?v=20270101"></script>
 
 </body>
 </html>

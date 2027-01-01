@@ -96,6 +96,9 @@ Its secret is the Worker secret `TURNSTILE_SECRET`; its site key is
 `TURNSTILE_SITE_KEY` in `js/site.js`. **Both must be set, or neither**: with the
 secret alone, every booking is refused.
 
+The Worker also checks where the check was solved: only a hostname in
+`ALLOWED_ORIGINS` counts.
+
 If the site gets another address, add it to the widget's hostnames and to
 `ALLOWED_ORIGINS`.
 
@@ -104,3 +107,14 @@ If the site gets another address, add it to the widget's hostnames and to
 `node booking-edge/test-e2e.mjs` against a local OPD (see the file header):
 19 checks — origin, validation, relay attempts, oversize, rate limit (IPv6 too),
 one email per booking, OPD down.
+
+## Changes of 2 Jan 2027 (second deep security review)
+Worker (live only after the owner pastes `worker.js`):
+- Names that print as nothing (Hangul fillers, only dots) or as a smear of stacked accents are refused; so are dates that do not exist (30 February).
+- A human check solved on another website does not count.
+- Calls to Cloudflare and to the mail service give up after 10 and 20 seconds.
+
+Website (live when merged):
+- The design tool's hidden "Tweaks" panel is gone. Any page holding a window of our site could open it by a message.
+- `_redirects`: this folder and the repository's own files are no longer served. Cloudflare Pages does not read `.assetsignore`.
+- The WhatsApp link opens without a handle on our page.
